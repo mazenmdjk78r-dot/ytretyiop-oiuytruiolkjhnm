@@ -2,7 +2,7 @@
   "name": "smart-city-game",
   "version": "2.0.0",
   "description": "لعبة تفاعلية ثلاثية الأبعاد لتعليم المدن الذكية - أستاذة عهود",
-  "main": "game3d_level2.html",
+  "main": "server.js",
   "homepage": ".",
   "keywords": [
     "game",
@@ -23,7 +23,7 @@
     "last 2 iOS Safari versions"
   ],
   "scripts": {
-    "start": "echo 'Open game3d_level2.html in your browser'",
+    "start": "node server.js",
     "deploy": "echo 'Ready for Netlify deployment'"
   },
   "dependencies": {
