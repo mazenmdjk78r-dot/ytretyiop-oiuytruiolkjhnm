@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دليل اللعبة الشامل - المدينة الذكية 3D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            direction: rtl;
+            background: linear-gradient(135deg, #1a1a2e, #0f3460);
+            color: white;
+            padding: 40px 20px;
+            line-height: 1.8;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #ff1493;
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 20, 147, 0.5);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #00bfff;
+            margin-bottom: 40px;
+            font-size: 1.2rem;
+        }
+
+        .section {
+            background: rgba(0, 0, 0, 0.6);
+            border-left: 5px solid #ff1493;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 8px;
+        }
+
+        .section h2 {
+            color: #00bfff;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        .section h3 {
+            color: #ff69b4;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .section p {
+            color: #ddd;
+            margin-bottom: 10px;
+        }
+
+        .section ul, .section ol {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        .section li {
+            margin-bottom: 8px;
+            color: #ccc;
+        }
+
+        .section li strong {
+            color: #00bfff;
+        }
+
+        .key-item {
+            background: rgba(255, 20, 147, 0.1);
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-right: 3px solid #ff1493;
+        }
+
+        .key-name {
+            color: #ff1493;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .key-desc {
+            color: #aaa;
+            margin-left: 10px;
+        }
+
+        .tip {
+            background: rgba(0, 255, 0, 0.1);
+            border-left: 4px solid #00ff00;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        .tip-title {
+            color: #00ff00;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .warning {
+            background: rgba(255, 170, 0, 0.1);
+            border-left: 4px solid #ffaa00;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        .warning-title {
+            color: #ffaa00;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .characters-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .character-card {
+            background: rgba(0, 191, 255, 0.1);
+            border: 2px solid #00bfff;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .character-emoji {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .character-name {
+            color: #ff1493;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .character-ability {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .stat-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        .stat-table th {
+            background: rgba(255, 20, 147, 0.2);
+            color: #00bfff;
+            padding: 12px;
+            text-align: right;
+            border-bottom: 2px solid #ff1493;
+        }
+
+        .stat-table td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ccc;
+        }
+
+        .stat-table tr:hover {
+            background: rgba(0, 191, 255, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ff1493, #ff69b4);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 20, 147, 0.8);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #00bfff, #1e90ff);
+        }
+
+        .faq-item {
+            background: rgba(255, 20, 147, 0.05);
+            border: 1px solid rgba(255, 20, 147, 0.3);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+
+        .faq-question {
+            color: #ff1493;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .faq-answer {
+            color: #ccc;
+        }
+
+        @media (max-width: 768px) {
+            .characters-grid {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- الرأس -->
+        <h1>🌍 دليل لعبة المدينة الذكية 3D</h1>
+        <div class="subtitle">دليل شامل لتجربة لعبية فريدة وممتعة</div>
+
+        <!-- البداية السريعة -->
+        <div class="section">
+            <h2>🚀 البداية السريعة</h2>
+            <h3>كيف تبدأ اللعبة في 3 خطوات سهلة:</h3>
+            
+            <ol>
+                <li><strong>اختر شخصيتك:</strong> لين (المهندسة)، ملوك (القائد)، أو بلقيس (الساحرة)</li>
+                <li><strong>اختر المستوى:</strong> أحد المستويات الخمسة مع سيناريوهات مختلفة</li>
+                <li><strong>ابدأ اللعبة:</strong> ستدخل مباشرة إلى مدينة 3D ممتعة</li>
+            </ol>
+
+            <div class="tip">
+                <div class="tip-title">💡 نصيحة:</div>
+                استخدم الماوس لتحريك الكاميرا والنظر حول الخريطة قبل البدء
+            </div>
+        </div>
+
+        <!-- الشخصيات -->
+        <div class="section">
+            <h2>👥 الشخصيات الثلاث</h2>
+            
+            <div class="characters-grid">
+                <div class="character-card">
+                    <div class="character-emoji">⚡</div>
+                    <div class="character-name">لين</div>
+                    <div class="character-ability">تحكم الطاقة</div>
+                </div>
+                <div class="character-card">
+                    <div class="character-emoji">👑</div>
+                    <div class="character-name">ملوك</div>
+                    <div class="character-ability">قيادة الفريق</div>
+                </div>
+                <div class="character-card">
+                    <div class="character-emoji">✨</div>
+                    <div class="character-name">بلقيس</div>
+                    <div class="character-ability">التوازن البيئي</div>
+                </div>
+            </div>
+
+            <p style="margin-top: 15px;">كل شخصية لها لون فريد وقدرات خاصة، لكن جميعها تعمل بنفس الطريقة في اللعبة.</p>
+        </div>
+
+        <!-- التحكم والحركة -->
+        <div class="section">
+            <h2>🎮 التحكم والحركة</h2>
+            
+            <h3>مفاتيح الحركة الأساسية:</h3>
+            <div class="key-item">
+                <span class="key-name">W</span> → <span class="key-desc">الحركة للأمام (الاتجاه الذي تنظر إليه)</span>
+            </div>
+            <div class="key-item">
+                <span class="key-name">A</span> → <span class="key-desc">الحركة لليسار (حركة جانبية)</span>
+            </div>
+            <div class="key-item">
+                <span class="key-name">S</span> → <span class="key-desc">الحركة للخلف (عكس الأمام)</span>
+            </div>
+            <div class="key-item">
+                <span class="key-name">D</span> → <span class="key-desc">الحركة لليمين (حركة جانبية)</span>
+            </div>
+
+            <h3 style="margin-top: 20px;">مفاتيح خاصة:</h3>
+            <div class="key-item">
+                <span class="key-name">Space</span> → <span class="key-desc">القفز (استهلاك 5 طاقة)</span>
+            </div>
+            <div class="key-item">
+                <span class="key-name">Shift + WASD</span> → <span class="key-desc">الجري (حركة أسرع، استهلاك طاقة مضاعف)</span>
+            </div>
+            <div class="key-item">
+                <span class="key-name">حركة الماوس</span> → <span class="key-desc">التحكم في اتجاه النظر (أعلى/أسفل/يمين/يسار)</span>
+            </div>
+
+            <h3 style="margin-top: 20px;">التفاعل:</h3>
+            <div class="key-item">
+                <span class="key-name">النقر على مبنى</span> → <span class="key-desc">اختيار المبنى (سيظهر حد ذهبي)</span>
+            </div>
+            <div class="key-item">
+                <span class="key-name">زر التحسين</span> → <span class="key-desc">تحسين المبنى المختار (استهلاك 20 طاقة)</span>
+            </div>
+
+            <div class="warning">
+                <div class="warning-title">⚠️ تنبيه:</div>
+                انقر على الكانفاس لتفعيل قفل الماوس. هذا يسمح بالتحكم الكامل في الكاميرا
+            </div>
+        </div>
+
+        <!-- نظام الموارد -->
+        <div class="section">
+            <h2>📊 نظام الموارد والإحصائيات</h2>
+            
+            <h3>الصحة ❤️</h3>
+            <p>تشير إلى حالتك العامة. تتحسن بشكل تلقائي عندما تكون الطاقة فوق 50%. القيمة: 0-100</p>
+
+            <h3>الطاقة ⚡</h3>
+            <p>تستهلك عند الحركة والجري والقفز. تستعاد ببطء عند الراحة. استخدمها بحكمة!</p>
+            <ul>
+                <li>الحركة العادية: -0.2 لكل إطار</li>
+                <li>الجري: -0.5 لكل إطار</li>
+                <li>القفز: -5 لكل قفزة</li>
+                <li>التحسين: -20 لكل عملية</li>
+            </ul>
+
+            <h3>المستوى 📈</h3>
+            <p>يزداد كل 100 نقطة تجربة. كل مستوى جديد يعني إنجاز أكبر!</p>
+
+            <h3>التجربة</h3>
+            <p>تكسب 50 نقطة لكل تحسين مبنى. اجمع 100 نقطة لترقي مستوى جديد.</p>
+
+            <div class="tip">
+                <div class="tip-title">💡 نصيحة:</div>
+                ابق بحركة منتظمة واختر المباني بحكمة. لا تنفق كل الطاقة دفعة واحدة!
+            </div>
+        </div>
+
+        <!-- المباني والتفاعل -->
+        <div class="section">
+            <h2>🏢 المباني والمدينة</h2>
+            
+            <p>المدينة تحتوي على 6 مباني مختلفة، كل منها يمثل نظاماً حيوياً في المدينة الذكية:</p>
+
+            <table class="stat-table">
+                <tr>
+                    <th>المبنى</th>
+                    <th>الموقع (X, Z)</th>
+                    <th>الارتفاع</th>
+                    <th>الوصف</th>
+                </tr>
+                <tr>
+                    <td>⚡ محطة الطاقة</td>
+                    <td>(-60, -60)</td>
+                    <td>40 وحدة</td>
+                    <td>توليد وتوزيع الطاقة</td>
+                </tr>
+                <tr>
+                    <td>💧 مركز المياه</td>
+                    <td>(60, -60)</td>
+                    <td>40 وحدة</td>
+                    <td>إدارة موارد المياه</td>
+                </tr>
+                <tr>
+                    <td>🌳 منتزه المدينة</td>
+                    <td>(-60, 60)</td>
+                    <td>35 وحدة</td>
+                    <td>الحدائق والمساحات الخضراء</td>
+                </tr>
+                <tr>
+                    <td>🏫 المدرسة</td>
+                    <td>(0, -60)</td>
+                    <td>45 وحدة</td>
+                    <td>التعليم والتطوير</td>
+                </tr>
+                <tr>
+                    <td>🏥 المستشفى</td>
+                    <td>(60, 60)</td>
+                    <td>50 وحدة</td>
+                    <td>الرعاية الصحية</td>
+                </tr>
+                <tr>
+                    <td>🛡️ مركز الأمان</td>
+                    <td>(0, 60)</td>
+                    <td>48 وحدة</td>
+                    <td>الأمان والحماية</td>
+                </tr>
+            </table>
+
+            <h3>كيفية تحسين المباني:</h3>
+            <ol>
+                <li>اقترب من مبنى تريد تحسينه</li>
+                <li>انقر عليه لتحديده (سيظهر حد ذهبي)</li>
+                <li>انقر على زر "تحسين المبنى" بالزاوية اليمنى</li>
+                <li>ستستهلك 20 طاقة وتكسب 50 نقطة تجربة</li>
+            </ol>
+        </div>
+
+        <!-- الواجهة والمعلومات -->
+        <div class="section">
+            <h2>🖼️ واجهة المستخدم والمعلومات</h2>
+            
+            <h3>لوحة المعلومات (الزاوية العلوية اليمنى):</h3>
+            <ul>
+                <li>عرض الصحة والطاقة والسرعة الحالية</li>
+                <li>موضعك الحالي على الخريطة (X, Z)</li>
+                <li>مستواك والتقدم نحو المستوى التالي</li>
+            </ul>
+
+            <h3>الخريطة الصغيرة (الزاوية السفلية اليسرى):</h3>
+            <ul>
+                <li>نقطة خضراء تمثل موضعك</li>
+                <li>نقاط وردية تمثل المباني</li>
+                <li>حدود المدينة الكاملة</li>
+            </ul>
+
+            <h3>الأيقونة المركزية (Crosshair):</h3>
+            <p>دائرة صغيرة في منتصف الشاشة تساعدك على التركيز. عندما تنقر على مبنى، يجب أن تكون الأيقونة موجهة نحوه.</p>
+
+            <h3>لوحة التحكم (الزاوية السفلية اليمنى):</h3>
+            <p>عرض سريع لجميع مفاتيح التحكم والإجراءات المتاحة</p>
+        </div>
+
+        <!-- نظام الحفظ -->
+        <div class="section">
+            <h2>💾 حفظ البيانات والمتابعة</h2>
+            
+            <p>اللعبة تحفظ تقدمك تلقائياً كل 30 ثانية!</p>
+
+            <h3>البيانات المحفوظة:</h3>
+            <ul>
+                <li>مستواك الحالي</li>
+                <li>نقاط التجربة</li>
+                <li>الصحة والطاقة</li>
+                <li>موضعك على الخريطة</li>
+            </ul>
+
+            <h3>مدة الحفظ:</h3>
+            <p>البيانات المحفوظة صالحة لمدة ساعة واحدة. بعدها، ستبدأ من جديد.</p>
+
+            <div class="tip">
+                <div class="tip-title">💡 نصيحة:</div>
+                يتم الحفظ تلقائياً! لا تقلق إذا أغلقت اللعبة. يمكنك الاستئناف من حيث توقفت
+            </div>
+        </div>
+
+        <!-- أسئلة شائعة -->
+        <div class="section">
+            <h2>❓ أسئلة شائعة</h2>
+            
+            <div class="faq-item">
+                <div class="faq-question">س: كيف أزيد من سرعتي؟</div>
+                <div class="faq-answer">ج: اضغط Shift + WASD للجري. لكن تذكر أن هذا يستهلك الطاقة بسرعة أكبر!</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">س: ماذا أفعل عندما تنتهي الطاقة؟</div>
+                <div class="faq-answer">ج: توقف عن الحركة واسترخ. الطاقة ستستعاد ببطء. تجنب الجري والقفز المتكرر.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">س: كيف أختار مبنى بدقة؟</div>
+                <div class="faq-answer">ج: استخدم الأيقونة المركزية (Crosshair) لتوجيه النقرة. انقر مباشرة على المبنى الذي تريده.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">س: هل يمكنني لعب مجددًا بعد الانتهاء؟</div>
+                <div class="faq-answer">ج: نعم! يمكنك العودة للمستويات واختيار مستوى جديد أو نفس المستوى مرة أخرى.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">س: ما أفضل استراتيجية للعب؟</div>
+                <div class="faq-answer">ج: احرص على إدارة الطاقة بحكمة. ركز على المباني القريبة أولاً. حقق التوازن بين الحركة والراحة.</div>
+            </div>
+
+            <div class="faq-item">
+                <div class="faq-question">س: لماذا الكاميرا بطيئة أحياناً؟</div>
+                <div class="faq-answer">ج: تأكد من تفعيل قفل الماوس بالنقر على الكانفاس. حرك الماوس ببطء للتحكم الدقيق.</div>
+            </div>
+        </div>
+
+        <!-- نصائح متقدمة -->
+        <div class="section">
+            <h2>⭐ نصائح متقدمة</h2>
+            
+            <h3>1. إدارة الطاقة:</h3>
+            <ul>
+                <li>لا تجري طوال الوقت. استخدم الجري فقط عند الحاجة</li>
+                <li>الحركة العادية أكثر كفاءة من الجري</li>
+                <li>خذ فترات راحة منتظمة</li>
+            </ul>
+
+            <h3>2. تحسين المباني:</h3>
+            <ul>
+                <li>ركز على المباني القريبة منك</li>
+                <li>كل تحسين يعطيك 50 نقطة</li>
+                <li>اجمع 100 نقطة لترتقي مستوى</li>
+            </ul>
+
+            <h3>3. الاستكشاف:</h3>
+            <ul>
+                <li>جرب المشي في كل مكان</li>
+                <li>استخدم الخريطة الصغيرة لتوجيه نفسك</li>
+                <li>اكتشف جميع زوايا المدينة</li>
+            </ul>
+
+            <h3>4. نصائح الأداء:</h3>
+            <ul>
+                <li>إذا كانت اللعبة بطيئة، قلل من تفاصيل الرسومات</li>
+                <li>أغلق التطبيقات الأخرى في الخلفية</li>
+                <li>تأكد من أن متصفحك محدث</li>
+            </ul>
+        </div>
+
+        <!-- ملخص الأهداف -->
+        <div class="section">
+            <h2>🎯 أهداف اللعبة</h2>
+            
+            <ol>
+                <li><strong>استكشف المدينة:</strong> تجول حول جميع 6 مباني</li>
+                <li><strong>حسّن المباني:</strong> قم بتحسين أكبر عدد من المباني</li>
+                <li><strong>اجمع النقاط:</strong> حقق 100 نقطة على الأقل</li>
+                <li><strong>اعتنِ بنفسك:</strong> حافظ على الصحة والطاقة</li>
+                <li><strong>ارتقِ المستويات:</strong> وصل لأعلى مستوى ممكن</li>
+            </ol>
+
+            <div class="tip">
+                <div class="tip-title">💡 نصيحة نهائية:</div>
+                استمتع باللعبة! لا توجد حالة "فشل" حقيقية. الهدف هو التطور والاستكشاف والاستمتاع
+            </div>
+        </div>
+
+        <!-- الأزرار -->
+        <div class="button-group">
+            <a href="index.html" class="btn">🏠 العودة للبداية</a>
+            <a href="index.html" class="btn btn-secondary">🎮 العودة للعبة</a>
+            
+        </div>
+    </div>
+
+    <script>
+        // تأثير عند تحميل الصفحة
+        window.addEventListener('load', () => {
+            const sections = document.querySelectorAll('.section');
+            sections.forEach((section, index) => {
+                section.style.animation = `fadeIn 0.5s ease ${index * 0.1}s forwards`;
+                section.style.opacity = '0';
+            });
+
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes fadeIn {
+                    from {
+                        opacity: 0;
+                        transform: translateY(20px);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        });
+    </script>
+</body>
+</html>

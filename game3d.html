@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>المدينة الذكية 3D - أستاذة عهود</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { width: 100%; height: 100%; overflow: hidden; background: #FFB6E1; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; }
+        canvas { display: block; width: 100%; height: 100%; }
+        #loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; color: #ff1493; }
+        .ui-panel { display: none; }
+        .ui-panel.hidden { display: none; }
+        .crosshair { position: fixed; top: 50%; left: 50%; width: 10px; height: 10px; border: 2px solid white; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+        #level-info { display: none; }
+        .exit-btn { display: none; }
+        .exit-btn:hover { display: none; }
+        
+        @keyframes slideInLeft {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOutLeft {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(-100%); opacity: 0; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loading-screen">
+        <h2 style="margin-bottom:10px;">جاري بناء مدينة المستقبل...</h2>
+        <p>تأكد من استخدام "Live Server" لمشاهدة المباني</p>
+    </div>
+
+    <div class="crosshair"></div>
+
+    <div class="ui-panel">
+        <h3 style="color:#686868; margin-bottom:10px; text-align:center;">لوحة التحكم الذكية</h3>
+        <p id="b-name" style="font-weight:bold; color:#333;">وجه الدائرة نحو مبنى...</p>
+        <p id="b-desc" style="font-size:0.9rem; color:#666; margin-top:5px;">استخدم W,A,S,D للتحرك والماوس للنظر</p>
+    </div>
+
+    <div id="level-info">
+        <h3 style="color: #4CAF50; margin-bottom: 10px;">مستوى اللعبة 🎮</h3>
+        <p id="level-title" style="font-weight: bold; color: #333;"></p>
+        <p id="level-desc" style="font-size: 0.9rem; color: #666; margin-top: 10px;"></p>
+    </div>
+    
+    <div id="missions-panel" style="position: fixed; top: 80px; right: 20px; background: white; border-radius: 10px; padding: 15px; width: 280px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 100; max-height: 400px; overflow-y: auto; border-right: 4px solid #4CAF50;">
+        <h3 style="color: #4CAF50; margin-bottom: 15px; font-size: 1.1rem;">📋 المهمات</h3>
+        <div id="missions-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
+        <div id="progress-bar" style="margin-top: 15px; background: #e0e0e0; height: 20px; border-radius: 10px; overflow: hidden;">
+            <div id="progress-fill" style="background: linear-gradient(90deg, #4CAF50, #2196F3); height: 100%; width: 0%; transition: width 0.3s ease;"></div>
+        </div>
+        <p id="progress-text" style="text-align: center; margin-top: 8px; color: #666; font-size: 0.9rem;">0/0 مهام مكتملة</p>
+    </div>
+
+    <button class="exit-btn" onclick="exitGame()">🚪 خروج للقائمة</button>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/PointerLockControls.js"></script>
+
+    <script>
+        let scene, camera, renderer, controls;
+        let buildingMeshes = [];
+        const loader = new THREE.GLTFLoader();
+        
+        // متغيرات التحكم
+        const keys = {};
+        const playerVelocity = new THREE.Vector3();
+        const playerSpeed = 0.12;
+        let playerY = 1.6;
+        const playerRadius = 0.8;
+
+        // متغيرات الليفل
+        let currentLevel = null;
+        let missionSystem = {
+            missions: [],
+            completed: 0,
+            total: 0
+        };
+
+        // بيانات المباني - شبكة منتظمة وآمنة تماماً بعيدة عن الطرق
+        const myCityData = [
+            // الصف الأول (Z = -260)
+            { name: "المستشفى 🏥", x: -260, z: -260, model: "building-a.glb", scale: 5 },
+            { name: "المدرسة 🏫", x: -180, z: -260, model: "building-b.glb", scale: 5 },
+            { name: "مركز الطاقة ⚡", x: -100, z: -260, model: "building-c.glb", scale: 5 },
+            { name: "الفندق الخمس نجوم ⭐", x: -20, z: -260, model: "building-i.glb", scale: 5 },
+            
+            // الصف الثاني (Z = -180)
+            { name: "مركز التسوق 🛍️", x: -260, z: -180, model: "building-e.glb", scale: 5 },
+            { name: "المكتبة 📚", x: -180, z: -180, model: "building-f.glb", scale: 5 },
+            { name: "مركز الشرطة 🚔", x: -100, z: -180, model: "building-g.glb", scale: 5 },
+            { name: "مركز الصحة 🏥", x: -20, z: -180, model: "building-j.glb", scale: 5 },
+            
+            // الصف الثالث (Z = -100)
+            { name: "محطة المترو 🚇", x: -260, z: -100, model: "building-d.glb", scale: 5 },
+            { name: "مركز الفنون 🎨", x: -180, z: -100, model: "building-k.glb", scale: 5 },
+            { name: "حديقة المدينة 🌳", x: -100, z: -100, model: "building-h.glb", scale: 4 },
+            { name: "محطة القطار 🚂", x: -20, z: -100, model: "building-l.glb", scale: 5 },
+            
+            // الصف الرابع (Z = -20)
+            { name: "مركز الابتكار 💡", x: -260, z: -20, model: "building-m.glb", scale: 5 },
+            { name: "المتحف 🏛️", x: -180, z: -20, model: "building-n.glb", scale: 5 },
+            { name: "المقر الرئيسي 🏰", x: -100, z: -20, model: "building-skyscraper-e.glb", scale: 5 },
+            { name: "مصنع التكنولوجيا 🤖", x: -20, z: -20, model: "building-a.glb", scale: 5 },
+            
+            // الأبراج السكنية - جهة اليمين (X = 60)
+            { name: "البرج السكني 1 🏢", x: 60, z: -260, model: "building-skyscraper-a.glb", scale: 5 },
+            { name: "البرج السكني 2 🏢", x: 60, z: -180, model: "building-skyscraper-b.glb", scale: 5 },
+            { name: "البرج السكني 3 🏢", x: 60, z: -100, model: "building-skyscraper-c.glb", scale: 5 },
+            { name: "برج سماوي 🌌", x: 60, z: -20, model: "building-skyscraper-d.glb", scale: 5 }
+        ];
+
+        const treeModels = [
+            "tree_oak.glb", "tree_pine.glb", "tree_palm.glb", "tree_default.glb",
+            "tree_detailed.glb", "tree_tall.glb", "tree_fat.glb", "tree_simple.glb",
+            "tree_small.glb", "tree_thin.glb", "tree_palmTall.glb", "tree_palmShort.glb"
+        ];
+        
+        const rockModels = [
+            "rock_largeA.glb", "rock_largeB.glb", "rock_largeC.glb", "rock_largeD.glb", 
+            "rock_largeE.glb", "rock_largeF.glb", "rock_smallA.glb", "rock_smallB.glb",
+            "rock_smallC.glb", "rock_smallD.glb", "rock_smallE.glb", "rock_smallF.glb"
+        ];
+        
+        const decorModels = [
+            "plant_bushLarge.glb", "plant_bush.glb", "plant_bushSmall.glb",
+            "flower_redA.glb", "flower_redB.glb", "flower_redC.glb",
+            "flower_yellowA.glb", "flower_yellowB.glb", "flower_yellowC.glb"
+        ];
+
+        function isNotOnStreet(x, z) {
+            const streetSpacing = 80;
+            const streetWidth = 15;  // عرض الطريق مع بافر أمان
+            
+            // فحص الطرق الرأسية
+            for (let streetX = -400; streetX <= 400; streetX += streetSpacing) {
+                if (Math.abs(x - streetX) < streetWidth) return false;
+            }
+            
+            // فحص الطرق الأفقية
+            for (let streetZ = -400; streetZ <= 400; streetZ += streetSpacing) {
+                if (Math.abs(z - streetZ) < streetWidth) return false;
+            }
+            
+            return true;
+        }
+
+        let natureItems = [];
+
+        // حديقتنا سر حياتنا - حديقة خضراء غناء مليانة بالأشجار والنباتات 🌿🌳🌲
+        const gardenCenterX = 0;
+        const gardenCenterZ = 0;
+        const gardenRadius = 70;  // حديقة كبيرة وجميلة
+        const gardenSpacing = 10;  // كثافة عالية من الأشجار
+        
+        for (let gx = -gardenRadius; gx <= gardenRadius; gx += gardenSpacing) {
+            for (let gz = -gardenRadius; gz <= gardenRadius; gz += gardenSpacing) {
+                const x = gardenCenterX + gx;
+                const z = gardenCenterZ + gz;
+                
+                const distToCenter = Math.sqrt(x * x + z * z);
+                
+                // ملء الحديقة بالأشجار والنباتات - فقط في المناطق البيضاء
+                if (distToCenter < gardenRadius && distToCenter > 6 && isNotOnStreet(x, z)) {
+                    const rand = Math.random();
+                    let model;
+                    let type = 'plant';
+                    
+                    if (rand < 0.35) {  // 35% أشجار
+                        model = treeModels[Math.floor(Math.random() * treeModels.length)];
+                        type = 'tree';
+                    } else if (rand < 0.75) {  // 40% زهور ونباتات جميلة
+                        model = decorModels[Math.floor(Math.random() * decorModels.length)];
+                        type = 'plant';
+                    } else {  // 25% صخور وحجارة
+                        model = rockModels[Math.floor(Math.random() * rockModels.length)];
+                        type = 'rock';
+                    }
+                    
+                    const scale = 2.5 + Math.random() * 2.8;  // حجم أكبر
+                    natureItems.push({ 
+                        x, 
+                        z, 
+                        model, 
+                        scale, 
+                        rotation: Math.random() * Math.PI * 2,
+                        type: type,
+                        groundLevel: true  // علامة للعناصر الأرضية
+                    });
+                }
+            }
+        }
+        
+        // توليد العناصر الطبيعية حول المباني بشكل آمن - عناصر إضافية قليلة
+        myCityData.forEach((building, idx) => {
+            // تجنب توليد العناصر حول الأبراج السكنية
+            if (idx >= 16) return;
+            
+            for (let i = 0; i < 2; i++) {
+                let x, z, attempts = 0;
+                let validPosition = false;
+                
+                // محاولة إيجاد موقع آمن بعيد عن الطرق
+                while (!validPosition && attempts < 10) {
+                    const angle = (Math.PI * 2 / 2) * i + Math.random() * 1.2;
+                    const distance = 40 + Math.random() * 20;
+                    
+                    x = building.x + Math.cos(angle) * distance;
+                    z = building.z + Math.sin(angle) * distance;
+                    
+                    // التحقق من أن الموقع ليس على الطريق وضمن الحدود
+                    if (Math.abs(x) < 360 && Math.abs(z) < 360 && isNotOnStreet(x, z)) {
+                        validPosition = true;
+                    }
+                    attempts++;
+                }
+                
+                if (validPosition) {
+                    const rand = Math.random();
+                    let model;
+                    if (rand < 0.35) {
+                        model = treeModels[Math.floor(Math.random() * treeModels.length)];
+                    } else if (rand < 0.75) {
+                        model = decorModels[Math.floor(Math.random() * decorModels.length)];
+                    } else {
+                        model = rockModels[Math.floor(Math.random() * rockModels.length)];
+                    }
+                    
+                    const scale = 2.8 + Math.random() * 2.4;  // حجم أكبر
+                    natureItems.push({ 
+                        x, 
+                        z, 
+                        model, 
+                        scale, 
+                        rotation: Math.random() * Math.PI * 2,
+                        type: model.includes('tree') ? 'tree' : model.includes('rock') ? 'rock' : 'plant',
+                        groundLevel: true
+                    });
+                }
+            }
+        });
+
+        // تحميل الليفل والمهمات
+        function loadLevelData() {
+            const levelNum = parseInt(sessionStorage.getItem('selectedLevel')) || 1;
+            const levelData = {
+                1: { 
+                    title: "أزمة المرور الساعة الذروة 🚦", 
+                    desc: "خفّض الاختناقات المرورية من 95% إلى 20%",
+                    missions: [
+                        { id: 1, text: "استكشف المدينة واعرف الأماكن المزدحمة 🔍", completed: false, icon: "📍" },
+                        { id: 2, text: "تفقد 5 مباني رئيسية في المدينة ✅", completed: false, icon: "🏢" },
+                        { id: 3, text: "تجول في الحديقة المركزية 🌳", completed: false, icon: "🌿" },
+                        { id: 4, text: "اكتشف كل الطرق والشوارع 🛣️", completed: false, icon: "🛣️" }
+                    ]
+                },
+                2: { 
+                    title: "أزمة الطاقة الشتوية ❄️⚡", 
+                    desc: "وفّر الطاقة بـ 80% من الطاقة المتجددة",
+                    missions: [
+                        { id: 1, text: "وجّه نفسك إلى محطة الطاقة ⚡", completed: false, icon: "🔌" },
+                        { id: 2, text: "افحص 3 مراكز طاقة مختلفة 🔋", completed: false, icon: "🔋" },
+                        { id: 3, text: "زر المكتبة ومركز الفنون 📚", completed: false, icon: "📚" },
+                        { id: 4, text: "استكمل الجولة بنجاح 🏁", completed: false, icon: "🏁" }
+                    ]
+                },
+                3: { 
+                    title: "نظام إدارة المياه 💧", 
+                    desc: "أدر شبكة توزيع المياه بذكاء",
+                    missions: [
+                        { id: 1, text: "تحقق من محطة الماء الرئيسية 🚰", completed: false, icon: "🚰" },
+                        { id: 2, text: "تفقد أنظمة التوزيع في 4 مناطق 🌊", completed: false, icon: "🌊" },
+                        { id: 3, text: "زيارة الحديقة والتحقق من الري 🌱", completed: false, icon: "🌱" },
+                        { id: 4, text: "أكمل المهمة بكفاءة 💯", completed: false, icon: "✨" }
+                    ]
+                },
+                4: { 
+                    title: "أمان المدينة الذكية 🔐", 
+                    desc: "حماية المنشآت الحيوية والبنية التحتية",
+                    missions: [
+                        { id: 1, text: "افحص مركز الشرطة 🚔", completed: false, icon: "🚔" },
+                        { id: 2, text: "تفقد المستشفى والمرافق الحيوية 🏥", completed: false, icon: "🏥" },
+                        { id: 3, text: "راقب محطة القطار والمترو 🚂", completed: false, icon: "🚂" },
+                        { id: 4, text: "أنهِ الجولة الأمنية ✅", completed: false, icon: "🛡️" }
+                    ]
+                },
+                5: { 
+                    title: "كارثة طبيعية وإنقاذ ⛈️", 
+                    desc: "تنسيق جميع أنظمة الطوارئ والإنقاذ",
+                    missions: [
+                        { id: 1, text: "تفعيل نظام الإنذار الفوري 🚨", completed: false, icon: "🚨" },
+                        { id: 2, text: "توجيه فرق الإنقاذ 🚑", completed: false, icon: "🚑" },
+                        { id: 3, text: "تأمين الملاجئ الآمنة 🏠", completed: false, icon: "🏠" },
+                        { id: 4, text: "إعادة تأهيل البنية التحتية 🔨", completed: false, icon: "🔨" },
+                        { id: 5, text: "إعادة الحياة الطبيعية ✨", completed: false, icon: "✨" }
+                    ]
+                }
+            };
+            
+            currentLevel = levelData[levelNum] || levelData[1];
+            document.getElementById('level-title').textContent = currentLevel.title;
+            document.getElementById('level-desc').textContent = currentLevel.desc;
+            
+            // تحميل المهمات
+            missionSystem.missions = currentLevel.missions;
+            missionSystem.total = currentLevel.missions.length;
+            missionSystem.completed = 0;
+            
+            updateMissionsDisplay();
+        }
+
+        function exitGame() {
+            window.location.href = 'levels.html';
+        }
+        
+        // تحديث عرض المهمات
+        function updateMissionsDisplay() {
+            const missionsList = document.getElementById('missions-list');
+            missionsList.innerHTML = '';
+            
+            missionSystem.missions.forEach(mission => {
+                const missionDiv = document.createElement('div');
+                missionDiv.style.cssText = `
+                    background: ${mission.completed ? '#E8F5E9' : '#FFF9C4'};
+                    padding: 10px;
+                    border-radius: 8px;
+                    border-left: 4px solid ${mission.completed ? '#4CAF50' : '#FFA000'};
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+                `;
+                missionDiv.innerHTML = `
+                    <div style="display: flex; gap: 8px; align-items: flex-start;">
+                        <span style="font-size: 1.2rem;">${mission.icon}</span>
+                        <div style="flex: 1;">
+                            <p style="margin: 0; color: ${mission.completed ? '#4CAF50' : '#333'}; font-size: 0.9rem; ${mission.completed ? 'text-decoration: line-through;' : 'font-weight: bold;'}">
+                                ${mission.text}
+                            </p>
+                            <p style="margin: 3px 0 0 0; color: #999; font-size: 0.8rem;">
+                                ${mission.completed ? '✓ مكتملة' : 'قيد الإنجاز'}
+                            </p>
+                        </div>
+                        <span style="font-size: 1.1rem; ${mission.completed ? 'color: #4CAF50;' : 'color: #FFA000;'}">${mission.completed ? '✓' : '◯'}</span>
+                    </div>
+                `;
+                missionDiv.onmouseover = () => missionDiv.style.transform = 'translateX(-5px)';
+                missionDiv.onmouseout = () => missionDiv.style.transform = 'translateX(0)';
+                missionsList.appendChild(missionDiv);
+            });
+            
+            // تحديث شريط التقدم
+            const progress = (missionSystem.completed / missionSystem.total) * 100;
+            document.getElementById('progress-fill').style.width = progress + '%';
+            document.getElementById('progress-text').textContent = `${missionSystem.completed}/${missionSystem.total} مهام مكتملة`;
+            
+            // فحص إذا تمت جميع المهمات
+            if (missionSystem.completed === missionSystem.total && missionSystem.total > 0) {
+                showLevelComplete();
+            }
+        }
+        
+        // إكمال مهمة
+        function completeMission(missionId) {
+            const mission = missionSystem.missions.find(m => m.id === missionId);
+            if (mission && !mission.completed) {
+                mission.completed = true;
+                missionSystem.completed++;
+                updateMissionsDisplay();
+                
+                // تأثير بصري
+                showNotification(`تم إكمال المهمة! ✓ ${mission.text}`);
+            }
+        }
+        
+        // إظهار إشعار
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 20px;
+                background: linear-gradient(135deg, #4CAF50, #45a049);
+                color: white;
+                padding: 15px 25px;
+                border-radius: 10px;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+                z-index: 1000;
+                animation: slideInLeft 0.5s ease;
+                font-weight: bold;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOutLeft 0.5s ease';
+                setTimeout(() => notification.remove(), 500);
+            }, 3000);
+        }
+        
+        // عند إكمال المستوى
+        function showLevelComplete() {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.9);
+                z-index: 2000;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                animation: fadeIn 0.5s ease;
+            `;
+            modal.innerHTML = `
+                <div style="background: white; border-radius: 20px; padding: 40px; max-width: 500px; text-align: center; color: #333;">
+                    <div style="font-size: 4rem; margin-bottom: 20px;">🎉</div>
+                    <h2 style="color: #4CAF50; font-size: 2rem; margin-bottom: 15px;">تم إكمال المستوى بنجاح!</h2>
+                    <p style="color: #666; font-size: 1.1rem; margin-bottom: 30px;">اكتملت جميع المهمات بكفاءة عالية</p>
+                    <div style="display: flex; gap: 15px;">
+                        <button onclick="location.href='levels.html'" style="flex: 1; padding: 15px; background: linear-gradient(135deg, #4CAF50, #45a049); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 1rem;">
+                            🏠 العودة للمستويات
+                        </button>
+                        <button onclick="location.reload()" style="flex: 1; padding: 15px; background: #2196F3; color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 1rem;">
+                            🔄 إعادة المحاولة
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xFFB6E1);
+
+            camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 2000);
+            camera.position.set(0, playerY, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = false;
+            document.body.appendChild(renderer.domElement);
+
+            scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+            const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+            sun.position.set(100, 150, 100);
+            scene.add(sun);
+
+            const ground = new THREE.Mesh(
+                new THREE.PlaneGeometry(1000, 1000),
+                new THREE.MeshStandardMaterial({ 
+                    color: 0x1B5E3F,  // أخضر غامق مثل العشب الطبيعي
+                    roughness: 0.95,
+                    metalness: 0.05,
+                    map: null
+                })
+            );
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -0.01;
+            scene.add(ground);
+            
+            // إضافة جدران صور حول المدينة بلون وردي
+            const wallMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xFF69B4,
+                roughness: 0.6,
+                metalness: 0.2
+            });
+            
+            // الجدار الشمالي
+            const northWall = new THREE.Mesh(
+                new THREE.PlaneGeometry(1000, 150),
+                wallMaterial
+            );
+            northWall.position.set(0, 75, -420);
+            northWall.rotation.y = 0;
+            scene.add(northWall);
+            
+            // الجدار الجنوبي
+            const southWall = new THREE.Mesh(
+                new THREE.PlaneGeometry(1000, 150),
+                wallMaterial
+            );
+            southWall.position.set(0, 75, 420);
+            southWall.rotation.y = Math.PI;
+            scene.add(southWall);
+            
+            // الجدار الشرقي
+            const eastWall = new THREE.Mesh(
+                new THREE.PlaneGeometry(1000, 150),
+                wallMaterial
+            );
+            eastWall.position.set(420, 75, 0);
+            eastWall.rotation.y = Math.PI / 2;
+            scene.add(eastWall);
+            
+            // الجدار الغربي
+            const westWall = new THREE.Mesh(
+                new THREE.PlaneGeometry(1000, 150),
+                wallMaterial
+            );
+            westWall.position.set(-420, 75, 0);
+            westWall.rotation.y = -Math.PI / 2;
+            scene.add(westWall);
+            
+            const blackRoadMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x1a1a1a,
+                roughness: 0.7,
+                metalness: 0.1
+            });
+            
+            const whiteLinesMaterial = new THREE.MeshStandardMaterial({
+                color: 0xFFFFFF,
+                roughness: 0.5,
+                metalness: 0.2,
+                emissive: 0xFFFFFF,
+                emissiveIntensity: 0.3
+            });
+            
+            for (let x = -400; x <= 400; x += 80) {
+                const verticalRoad = new THREE.Mesh(
+                    new THREE.PlaneGeometry(6, 810),
+                    blackRoadMaterial
+                );
+                verticalRoad.position.set(x, 0.01, 0);
+                verticalRoad.rotation.x = -Math.PI / 2;
+                scene.add(verticalRoad);
+                
+                // إضافة خطوط بيضاء وسط الطريق العمودية
+                const verticalLine = new THREE.Mesh(
+                    new THREE.PlaneGeometry(0.4, 810),
+                    whiteLinesMaterial
+                );
+                verticalLine.position.set(x, 0.015, 0);
+                verticalLine.rotation.x = -Math.PI / 2;
+                scene.add(verticalLine);
+            }
+            
+            for (let z = -400; z <= 400; z += 80) {
+                const horizontalRoad = new THREE.Mesh(
+                    new THREE.PlaneGeometry(810, 6),
+                    blackRoadMaterial
+                );
+                horizontalRoad.position.set(0, 0.01, z);
+                horizontalRoad.rotation.x = -Math.PI / 2;
+                scene.add(horizontalRoad);
+                
+                // إضافة خطوط بيضاء وسط الطريق الأفقية
+                const horizontalLine = new THREE.Mesh(
+                    new THREE.PlaneGeometry(810, 0.4),
+                    whiteLinesMaterial
+                );
+                horizontalLine.position.set(0, 0.015, z);
+                horizontalLine.rotation.x = -Math.PI / 2;
+                scene.add(horizontalLine);
+            }
+
+            const cloudGeometry = new THREE.PlaneGeometry(80, 40);
+            const cloudMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xFFFFFF,
+                transparent: true,
+                opacity: 0.6,
+                side: THREE.DoubleSide
+            });
+            
+            const cloudPositions = [
+                { x: -150, y: 120, z: -100 },
+                { x: 50, y: 130, z: 200 },
+                { x: 200, y: 125, z: -50 },
+                { x: -200, y: 135, z: 150 },
+                { x: 100, y: 128, z: -150 },
+                { x: -100, y: 132, z: 100 }
+            ];
+            
+            cloudPositions.forEach(pos => {
+                const cloud = new THREE.Mesh(cloudGeometry, cloudMaterial.clone());
+                cloud.position.set(pos.x, pos.y, pos.z);
+                cloud.rotation.x = Math.random() * Math.PI;
+                cloud.rotation.y = Math.random() * Math.PI;
+                cloud.userData = { isCloud: true };
+                scene.add(cloud);
+            });
+
+            const sunGeometry = new THREE.SphereGeometry(15, 64, 64);
+            const sunMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xFFA500,
+                emissive: 0xFFFF00,
+                emissiveIntensity: 1.2
+            });
+            const sunMesh = new THREE.Mesh(sunGeometry, sunMaterial);
+            sunMesh.position.set(150, 180, 150);
+            scene.add(sunMesh);
+            
+            const glowGeometry = new THREE.SphereGeometry(25, 32, 32);
+            const glowMaterial = new THREE.MeshBasicMaterial({ 
+                color: 0xFFDD00,
+                transparent: true,
+                opacity: 0.15,
+                side: THREE.BackSide
+            });
+            const glowMesh = new THREE.Mesh(glowGeometry, glowMaterial);
+            glowMesh.position.copy(sunMesh.position);
+            scene.add(glowMesh);
+
+            document.addEventListener('keydown', (e) => {
+                keys[e.key.toLowerCase()] = true;
+            });
+            document.addEventListener('keyup', (e) => {
+                keys[e.key.toLowerCase()] = false;
+            });
+
+            controls = new THREE.PointerLockControls(camera, document.body);
+            document.addEventListener('click', () => controls.lock());
+
+            let loadedCount = 0;
+            myCityData.forEach((data, idx) => {
+                const modelPath = `kenney_city-kit-commercial_2.1 (1)/Models/GLB format/${data.model}`;
+                loader.load(modelPath, (gltf) => {
+                    const model = gltf.scene;
+                    model.position.set(data.x, 0, data.z);
+                    model.scale.set(data.scale || 5, data.scale || 5, data.scale || 5);
+                    model.userData = { 
+                        name: data.name,
+                        buildingIndex: idx,
+                        collisionRadius: (data.scale || 5) * 2.5
+                    };
+                    
+                    model.traverse(n => { 
+                        if(n.isMesh) { 
+                            // Shadow mapping disabled
+                        } 
+                    });
+
+                    scene.add(model);
+                    buildingMeshes.push(model);
+                    
+                    loadedCount++;
+                    if(loadedCount === myCityData.length) {
+                        if(natureItems.length === 0) {
+                            document.getElementById('loading-screen').style.display = 'none';
+                        } else {
+                            let natureLoaded = 0;
+                            natureItems.forEach(item => {
+                                const naturePath = `kenney_nature-kit/Models/GLTF format/${item.model}`;
+                                loader.load(naturePath, (gltf) => {
+                                    const model = gltf.scene;
+                                    // وضع العناصر بشكل صحيح على الأرض
+                                    const yPosition = item.groundLevel ? 0 : 0;
+                                    model.position.set(item.x, yPosition, item.z);
+                                    model.scale.set(item.scale, item.scale, item.scale);
+                                    model.rotation.y = item.rotation;
+                                    
+                                    model.traverse(n => { 
+                                        if(n.isMesh) { 
+                                            // Shadow mapping disabled
+                                        } 
+                                    });
+                                    
+                                    scene.add(model);
+                                    natureLoaded++;
+                                    if(natureLoaded === natureItems.length) {
+                                        document.getElementById('loading-screen').style.display = 'none';
+                                    }
+                                }, undefined, (err) => {
+                                    natureLoaded++;
+                                    if(natureLoaded === natureItems.length) {
+                                        document.getElementById('loading-screen').style.display = 'none';
+                                    }
+                                });
+                            });
+                        }
+                        loadLevelData();
+                    }
+                }, undefined, (err) => {
+                    console.error(`خطأ في تحميل ${data.model}:`, err);
+                    const colors = [0xFF6B6B, 0x4ECDC4, 0x45B7D1, 0xFFA07A, 0x98D8C8];
+                    const box = new THREE.Mesh(
+                        new THREE.BoxGeometry(12, 35, 12),
+                        new THREE.MeshStandardMaterial({ color: colors[Math.floor(Math.random() * colors.length)] })
+                    );
+                    box.position.set(data.x, 17.5, data.z);
+                    box.userData = { 
+                        name: data.name,
+                        buildingIndex: idx,
+                        collisionRadius: 10
+                    };
+                    scene.add(box);
+                    buildingMeshes.push(box);
+                    
+                    loadedCount++;
+                    if(loadedCount === myCityData.length) {
+                        let natureLoaded = 0;
+                        natureItems.forEach(item => {
+                            const naturePath = `kenney_nature-kit/Models/GLTF format/${item.model}`;
+                            loader.load(naturePath, (gltf) => {
+                                const model = gltf.scene;
+                                const yPosition = item.groundLevel ? 0 : 0;
+                                model.position.set(item.x, yPosition, item.z);
+                                model.scale.set(item.scale, item.scale, item.scale);
+                                model.rotation.y = item.rotation;
+                                
+                                scene.add(model);
+                                natureLoaded++;
+                            }, undefined, (err) => {
+                                natureLoaded++;
+                            });
+                        });
+                        document.getElementById('loading-screen').style.display = 'none';
+                        loadLevelData();
+                    }
+                });
+            });
+        }
+
+        let cloudTime = 0;
+        let lightTime = 0;
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            cloudTime += 0.0001;
+            const clouds = scene.children.filter(obj => obj.userData && obj.userData.isCloud);
+            clouds.forEach(cloud => {
+                cloud.position.x += Math.sin(cloudTime + cloud.position.y) * 0.01;
+            });
+            
+            lightTime += 0.01;
+            const ambientLight = scene.children.find(obj => obj instanceof THREE.Light && obj.intensity > 1);
+            if (ambientLight) {
+                ambientLight.intensity = 1.4 + Math.sin(lightTime) * 0.2;
+            }
+            
+            if (controls.isLocked) {
+                const forward = new THREE.Vector3();
+                const right = new THREE.Vector3();
+                const up = new THREE.Vector3(0, 1, 0);
+                
+                camera.getWorldDirection(forward);
+                forward.y = 0;
+                forward.normalize();
+                
+                right.crossVectors(up, forward).normalize();
+                
+                playerVelocity.set(0, 0, 0);
+                
+                if (keys['w']) playerVelocity.add(forward.multiplyScalar(playerSpeed));
+                if (keys['s']) playerVelocity.sub(forward.multiplyScalar(playerSpeed));
+                if (keys['d']) playerVelocity.add(right.multiplyScalar(playerSpeed));
+                if (keys['a']) playerVelocity.sub(right.multiplyScalar(playerSpeed));
+                
+                const newPos = camera.position.clone().add(playerVelocity);
+                
+                let canMove = true;
+                for (let building of buildingMeshes) {
+                    const buildingPos = building.position;
+                    const collisionRadius = building.userData.collisionRadius || 8;
+                    
+                    const dx = newPos.x - buildingPos.x;
+                    const dz = newPos.z - buildingPos.z;
+                    const distance = Math.sqrt(dx * dx + dz * dz);
+                    
+                    if (distance < (collisionRadius + playerRadius)) {
+                        canMove = false;
+                        break;
+                    }
+                }
+                
+                if (canMove) {
+                    camera.position.add(playerVelocity);
+                }
+                
+                camera.position.x = Math.max(-400, Math.min(400, camera.position.x));
+                camera.position.z = Math.max(-400, Math.min(400, camera.position.z));
+                
+                camera.position.y = playerY;
+                
+                const raycaster = new THREE.Raycaster();
+                raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+                const intersects = raycaster.intersectObjects(buildingMeshes, true);
+                const uiPanel = document.querySelector('.ui-panel');
+
+                if (intersects.length > 0) {
+                    let obj = intersects[0].object;
+                    while(obj.parent && !obj.userData.name) obj = obj.parent;
+                    if (obj.userData.name) {
+                        document.getElementById('b-name').innerText = obj.userData.name;
+                        uiPanel.classList.remove('hidden');
+                        
+                        // نظام المهام التفاعلي
+                        const levelNum = parseInt(sessionStorage.getItem('selectedLevel')) || 1;
+                        
+                        // المهام المختلفة حسب المستوى والمبنى
+                        const interactiveBuildings = {
+                            1: ['المستشفى 🏥', 'المدرسة 🏫', 'مركز الطاقة ⚡', 'الفندق الخمس نجوم ⭐'],
+                            2: ['مركز الطاقة ⚡', 'المكتبة 📚', 'مركز الفنون 🎨', 'محطة المترو 🚇'],
+                            3: ['المستشفى 🏥', 'محطة المترو 🚇', 'حديقة المدينة 🌳', 'مركز التسوق 🛍️'],
+                            4: ['مركز الشرطة 🚔', 'المستشفى 🏥', 'محطة القطار 🚂', 'مركز الابتكار 💡'],
+                            5: ['المستشفى 🏥', 'مركز الشرطة 🚔', 'محطة القطار 🚂', 'حديقة المدينة 🌳']
+                        };
+                        
+                        const buildingsForLevel = interactiveBuildings[levelNum] || [];
+                        if (buildingsForLevel.includes(obj.userData.name)) {
+                            // تفعيل مهمة عند النظر للمبنى
+                            const buildingIndex = buildingsForLevel.indexOf(obj.userData.name) + 1;
+                            completeMission(buildingIndex);
+                        }
+                    }
+                } else {
+                    uiPanel.classList.add('hidden');
+                }
+            }
+            
+            renderer.render(scene, camera);
+        }
+
+        init();
+        animate();
+    </script>
+</body>
+</html>

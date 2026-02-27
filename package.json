@@ -1,0 +1,39 @@
+{
+  "name": "smart-city-game",
+  "version": "2.0.0",
+  "description": "لعبة تفاعلية ثلاثية الأبعاد لتعليم المدن الذكية - أستاذة عهود",
+  "main": "game3d_level2.html",
+  "homepage": ".",
+  "keywords": [
+    "game",
+    "3d",
+    "education",
+    "smart-city",
+    "three.js"
+  ],
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "browserslist": [
+    "last 2 Chrome versions",
+    "last 2 Firefox versions",
+    "last 2 Safari versions",
+    "last 2 Edge versions",
+    "last 2 ChromeAndroid versions",
+    "last 2 iOS Safari versions"
+  ],
+  "scripts": {
+    "start": "echo 'Open game3d_level2.html in your browser'",
+    "deploy": "echo 'Ready for Netlify deployment'"
+  },
+  "dependencies": {
+    "three": "^0.128.0"
+  },
+  "devDependencies": {},
+  "author": "أستاذة عهود",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/smart-city-game"
+  }
+}

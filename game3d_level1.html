@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚦 محاكي المرور الذكي | المدينة الذكية</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4ecdc4;
+            --primary-dark: #44a08d;
+            --secondary: #ff6b6b;
+            --secondary-dark: #ff4757;
+            --accent: #ffd166;
+            --success: #06d6a0;
+            --dark-bg: #0a0a14;
+            --card-bg: rgba(25, 25, 35, 0.95);
+            --text-light: #ffffff;
+            --text-gray: rgba(255, 255, 255, 0.7);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(135deg, var(--dark-bg) 0%, #1a1a2e 100%);
+            color: var(--text-light);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* شاشة التحميل */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a237e 0%, #311b92 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            text-align: center;
+            padding: 20px;
+            animation: pulseBackground 4s infinite alternate;
+        }
+
+        @keyframes pulseBackground {
+            0% { background: linear-gradient(135deg, #1a237e 0%, #311b92 100%); }
+            100% { background: linear-gradient(135deg, #311b92 0%, #4a148c 100%); }
+        }
+
+        .loading-content {
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .loading-title {
+            font-size: 4rem;
+            color: var(--primary);
+            margin-bottom: 20px;
+            text-shadow: 0 0 30px rgba(78, 205, 196, 0.5);
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .loading-subtitle {
+            font-size: 2rem;
+            color: var(--text-light);
+            margin-bottom: 10px;
+        }
+
+        .loading-description {
+            font-size: 1.2rem;
+            color: var(--text-gray);
+            margin-bottom: 40px;
+            max-width: 600px;
+            line-height: 1.6;
+        }
+
+        .progress-loader {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            margin: 30px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--success));
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .start-btn {
+            padding: 18px 50px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(78, 205, 196, 0.4);
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(78, 205, 196, 0.6);
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+        }
+
+        /* Crosshair */
+        .crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+            z-index: 999;
+            animation: pulseCrosshair 1.5s infinite alternate;
+        }
+
+        @keyframes pulseCrosshair {
+            0% { 
+                box-shadow: 0 0 5px rgba(0, 255, 255, 0.3),
+                           0 0 10px rgba(0, 255, 255, 0.2);
+            }
+            100% { 
+                box-shadow: 0 0 15px rgba(0, 255, 255, 0.8),
+                           0 0 30px rgba(0, 255, 255, 0.4);
+            }
+        }
+
+        /* لوحة التحكم الرئيسية */
+        #control-panel {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 320px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 25px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+            max-height: 90vh;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+        
+        #control-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        #control-panel::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        
+        #control-panel::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--primary), var(--primary-dark));
+            border-radius: 10px;
+        }
+        
+        #control-panel::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, var(--primary-dark), var(--primary));
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .panel-title {
+            font-size: 1.6rem;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 20px rgba(78, 205, 196, 0.2);
+        }
+
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-gray);
+        }
+
+        /* لوحة الإشارات المرورية */
+        .traffic-control {
+            background: linear-gradient(135deg, rgba(30, 30, 40, 0.8), rgba(20, 20, 30, 0.8));
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .traffic-title {
+            color: var(--primary);
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .traffic-lights {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .traffic-light {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .traffic-light:hover {
+            transform: translateY(-8px) scale(1.05);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .traffic-light.active {
+            border-color: var(--primary);
+        }
+
+        .traffic-light::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.6s;
+        }
+
+        .traffic-light:hover::before {
+            left: 100%;
+        }
+
+        .light-icon {
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 10px currentColor);
+        }
+
+        .light-label {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .light-timer {
+            font-size: 0.9rem;
+            color: var(--text-gray);
+            font-family: monospace;
+        }
+
+        /* مؤشر الازدحام */
+        .congestion-meter {
+            background: linear-gradient(135deg, rgba(255, 107, 107, 0.1), rgba(255, 71, 87, 0.1));
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255, 107, 107, 0.1);
+        }
+
+        .meter-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            text-align: center;
+            margin: 15px 0;
+            text-shadow: 0 0 20px currentColor;
+        }
+
+        .meter-bar {
+            height: 25px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .meter-fill {
+            height: 100%;
+            border-radius: 12px;
+            transition: width 0.5s ease, background 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .meter-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        .meter-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-gray);
+        }
+
+        /* لوحة المهام */
+        .missions-panel {
+            background: rgba(30, 30, 40, 0.8);
+            border-radius: 20px;
+            padding: 20px;
+        }
+
+        .missions-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .mission-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 5px solid var(--secondary);
+        }
+
+        .mission-item.completed {
+            background: rgba(78, 205, 196, 0.15);
+            border-left-color: var(--primary);
+        }
+
+        .mission-item:hover {
+            transform: translateX(5px);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .mission-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--secondary);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .mission-item.completed .mission-icon {
+            background: var(--primary);
+        }
+
+        .mission-content {
+            flex: 1;
+        }
+
+        .mission-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .mission-status {
+            font-size: 0.85rem;
+            color: var(--text-gray);
+        }
+
+        .mission-points {
+            background: rgba(255, 107, 107, 0.2);
+            color: var(--secondary);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .mission-item.completed .mission-points {
+            background: rgba(78, 205, 196, 0.2);
+            color: var(--primary);
+        }
+
+        /* زر المساعدة */
+        .help-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(78, 205, 196, 0.4);
+            transition: all 0.3s ease;
+            z-index: 500;
+        }
+
+        .help-btn:hover {
+            transform: scale(1.1) rotate(15deg);
+            box-shadow: 0 15px 40px rgba(78, 205, 196, 0.6);
+        }
+
+        /* زر الخروج */
+        .exit-btn {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            background: linear-gradient(135deg, var(--secondary), var(--secondary-dark));
+            color: white;
+            border: none;
+            padding: 16px 35px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+            z-index: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .exit-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(255, 107, 107, 0.6);
+        }
+
+        /* الإشعارات */
+        .notification-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 350px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .notification {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: slideInRight 0.5s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .notification-icon {
+            font-size: 1.8rem;
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .notification-message {
+            font-size: 0.9rem;
+            color: var(--text-gray);
+        }
+
+        /* شاشة النهاية */
+        .end-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 20, 0.98);
+            backdrop-filter: blur(20px);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .end-content {
+            background: linear-gradient(135deg, rgba(30, 30, 40, 0.95), rgba(20, 20, 30, 0.95));
+            border-radius: 40px;
+            padding: 60px;
+            max-width: 800px;
+            width: 90%;
+            text-align: center;
+            border: 2px solid var(--primary);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .end-content::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(transparent, var(--primary), transparent 30%);
+            animation: rotate 4s linear infinite;
+        }
+
+        @keyframes rotate {
+            100% { transform: rotate(360deg); }
+        }
+
+        .end-content > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        .end-title {
+            font-size: 4rem;
+            color: var(--primary);
+            margin-bottom: 20px;
+            text-shadow: 0 0 30px rgba(78, 205, 196, 0.5);
+        }
+
+        .end-subtitle {
+            font-size: 2rem;
+            color: var(--text-light);
+            margin-bottom: 30px;
+        }
+
+        .end-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin: 40px 0;
+        }
+
+        .end-stat {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .end-stat-value {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .end-stat-label {
+            font-size: 1rem;
+            color: var(--text-gray);
+        }
+
+        .end-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 40px;
+        }
+
+        .end-btn {
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            min-width: 200px;
+        }
+
+        .end-btn.primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+        }
+
+        .end-btn.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .end-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Video Modal */
+        .video-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(20px);
+            z-index: 3000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .video-modal.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            background: black;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+        }
+
+        .video-container video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .video-close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 107, 107, 0.9);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .video-close-btn:hover {
+            background: rgba(255, 107, 107, 1);
+            transform: scale(1.1);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            #control-panel {
+                width: calc(100% - 40px);
+                max-height: 50vh;
+                top: auto;
+                bottom: 20px;
+            }
+            
+            .end-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .end-buttons {
+                flex-direction: column;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .traffic-lights {
+                grid-template-columns: 1fr;
+            }
+            
+            .loading-title {
+                font-size: 2.5rem;
+            }
+            
+            .loading-subtitle {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Crosshair -->
+    <div class="crosshair"></div>
+
+    <!-- شاشة التحميل -->
+    <div id="loading-screen">
+        <div class="loading-content">
+            <div class="loading-title">🏙️ المدينة الذكية</div>
+            <div class="loading-subtitle">محاكي إدارة المرور المتقدم</div>
+            <div class="loading-description">
+                ابدأ رحلتك في إدارة مدينة ذكية متقدمة. تحكم في الإشارات المرورية، وأدر حركة السير، وحقق التوازن المثالي للحركة المرورية.
+            </div>
+            
+            <div class="progress-loader">
+                <div id="loading-progress" class="progress-fill"></div>
+            </div>
+            
+            <div id="loading-text" style="color: var(--text-gray); margin-bottom: 20px;">جاري تحميل المدينة...</div>
+            
+            <button id="start-btn" class="start-btn">
+                <i class="fas fa-play-circle" style="margin-left: 10px;"></i>
+                انطلق في الرحلة
+            </button>
+        </div>
+    </div>
+
+    <!-- لوحة التحكم الرئيسية -->
+    <div id="control-panel">
+        <div class="panel-header">
+            <div class="panel-title">🚦 مركز القيادة</div>
+            <div style="display: flex; gap: 15px;">
+                <div style="background: rgba(78, 205, 196, 0.2); padding: 8px 15px; border-radius: 20px; font-weight: 600;">
+                    <span id="game-time">00:00</span>
+                </div>
+                <div style="background: rgba(255, 107, 107, 0.2); padding: 8px 15px; border-radius: 20px; font-weight: 600; color: var(--secondary);">
+                    <i class="fas fa-star" style="margin-left: 5px;"></i>
+                    <span id="score">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div id="car-count" class="stat-value">0</div>
+                <div class="stat-label">سيارة</div>
+            </div>
+            <div class="stat-card">
+                <div id="moving-count" class="stat-value">0</div>
+                <div class="stat-label">متحركة</div>
+            </div>
+            <div class="stat-card">
+                <div id="stopped-count" class="stat-value">0</div>
+                <div class="stat-label">متوقفة</div>
+            </div>
+            <div class="stat-card">
+                <div id="efficiency-score" class="stat-value">85%</div>
+                <div class="stat-label">كفاءة</div>
+            </div>
+        </div>
+
+        <!-- لوحة الإشارات المرورية -->
+        <div class="traffic-control">
+            <div class="traffic-title">
+                <i class="fas fa-traffic-light"></i>
+                نظام التحكم بالإشارات
+            </div>
+            <div class="traffic-lights">
+                <div id="vertical-light" class="traffic-light active" data-key="1">
+                    <div class="light-icon">🟢</div>
+                    <div class="light-label">الطرق الرأسية</div>
+                    <div class="light-timer">30 ثانية</div>
+                </div>
+                <div id="horizontal-light" class="traffic-light" data-key="2">
+                    <div class="light-icon">🔴</div>
+                    <div class="light-label">الطرق الأفقية</div>
+                    <div class="light-timer">30 ثانية</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- مؤشر الازدحام -->
+        <div class="congestion-meter">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <div style="color: var(--text-light); font-weight: 600; font-size: 1.1rem;">مستوى الازدحام</div>
+                <div style="color: var(--text-gray); font-size: 0.9rem;">الهدف: < 20%</div>
+            </div>
+            
+            <div id="congestion-level" class="meter-value">95%</div>
+            
+            <div class="meter-bar">
+                <div id="congestion-bar" class="meter-fill" style="width: 95%; background: linear-gradient(90deg, var(--secondary), var(--secondary-dark));"></div>
+            </div>
+            
+            <div class="meter-labels">
+                <span>سلس</span>
+                <span>متوسط</span>
+                <span>مزدحم</span>
+            </div>
+        </div>
+
+        <!-- لوحة المهام -->
+        <div class="missions-panel">
+            <div style="color: var(--text-light); font-weight: 600; font-size: 1.1rem; margin-bottom: 20px;">
+                <i class="fas fa-tasks" style="margin-left: 10px;"></i>
+                المهام الاستراتيجية
+            </div>
+            
+            <div id="missions-list" class="missions-list"></div>
+            
+            <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.1);">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                    <div style="color: var(--text-gray);">التقدم</div>
+                    <div style="color: white; font-weight: 600;">
+                        <span id="missions-completed">0</span>/<span id="missions-total">4</span>
+                    </div>
+                </div>
+                <div style="background: rgba(255,255,255,0.1); height: 8px; border-radius: 4px; overflow: hidden;">
+                    <div id="missions-progress" style="height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--primary-dark)); border-radius: 4px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- زر المساعدة -->
+    <button id="help-btn" class="help-btn" title="الإرشادات والمساعدة">
+        ?
+    </button>
+
+    <!-- زر التحكم في الكاميرا -->
+    <button id="camera-btn" class="help-btn" style="bottom: 110px; background: linear-gradient(135deg, var(--accent), #ffb347);" title="تثبيت/تحرير الكاميرا">
+        📷
+    </button>
+
+    <!-- زر الخروج -->
+    <button class="exit-btn" onclick="exitGame()">
+        <i class="fas fa-door-open"></i>
+        العودة
+    </button>
+
+    <!-- حاوية الإشعارات -->
+    <div class="notification-container" id="notification-container"></div>
+
+    <!-- مودال الفيديو -->
+    <div id="video-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 3000; justify-content: center; align-items: center;">
+        <div style="position: relative; width: 90%; max-width: 900px; background: #1a1a1a; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.5);">
+            <button onclick="closeVideoModal()" style="position: absolute; top: 20px; right: 20px; z-index: 10; background: rgba(255,255,255,0.2); border: none; color: white; font-size: 1.5rem; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; transition: all 0.3s ease;">
+                ✕
+            </button>
+            <video id="video-player" width="100%" height="auto" controls style="display: block; border-radius: 20px;">
+                <source src="z8y0qvtbexrmt0cvwvkvw1qthm_result_.mp4" type="video/mp4">
+                متصفحك لا يدعم تشغيل الفيديو
+            </video>
+            <div style="padding: 20px; text-align: center; color: white;">
+                <p style="font-size: 1.1rem; margin: 0;">شرح شامل عن أنظمة المرور الذكية والمدينة الذكية 🚗🏙️</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة النهاية -->
+    <div id="end-screen" class="end-screen">
+        <div class="end-content">
+            <div class="end-title">🎉 مبروك!</div>
+            <div class="end-subtitle">لقد أدرت المدينة بذكاء! 🏆</div>
+            
+            <div class="end-stats">
+                <div class="end-stat">
+                    <div id="end-congestion" class="end-stat-value">0%</div>
+                    <div class="end-stat-label">الازدحام</div>
+                </div>
+                <div class="end-stat">
+                    <div id="end-score" class="end-stat-value">0</div>
+                    <div class="end-stat-label">النقاط</div>
+                </div>
+                <div class="end-stat">
+                    <div id="end-time" class="end-stat-value">0:00</div>
+                    <div class="end-stat-label">الوقت</div>
+                </div>
+            </div>
+            
+            <p style="color: var(--text-gray); font-size: 1.2rem; margin: 30px 0;">
+                نجحت في تحقيق التوازن المروري المثالي وحققت الهدف بنجاح!
+            </p>
+
+            <div style="background: rgba(78, 205, 196, 0.1); border-radius: 15px; padding: 20px; margin: 20px 0; border-left: 4px solid var(--primary);">
+                <div style="color: var(--primary); font-weight: 700; font-size: 1.1rem; margin-bottom: 10px;">
+                    💡 معلومة: مدينة نيوم والمرور الذكي
+                </div>
+                <div style="color: var(--text-gray); font-size: 1rem; line-height: 1.6;">
+                    مدينة <strong>نيوم</strong> في المملكة العربية السعودية هي مثال حي على تطبيق أنظمة المرور الذكية! 🚗
+                    <br><br>
+                    تستخدم نيوم تقنيات متقدمة لإدارة حركة المرور بكفاءة عالية جداً من خلال:
+                    <br>• شبكات اتصالات 5G لتنسيق حركة المركبات
+                    <br>• إشارات مرورية ذكية تتكيف مع حجم المرور
+                    <br>• أنظمة ذاتية التشغيل لتقليل الازدحام
+                    <br><br>
+                    <strong>أنت الآن أدرت مدينتك بنفس مستوى ذكاء نيوم! 🏆</strong>
+                </div>
+            </div>
+            
+            <div class="end-buttons">
+                <button class="end-btn primary" onclick="openVideoModal()" style="background: linear-gradient(135deg, var(--accent), #ffb347);">
+                    <i class="fas fa-play" style="margin-left: 10px;"></i>
+                    شاهد شرح المعلومه بطريقه ممتعه
+                </button>
+                <button class="end-btn primary" onclick="location.href='index.html'">
+                    <i class="fas fa-home" style="margin-left: 10px;"></i>
+                    الرئيسية
+                </button>
+                <button class="end-btn secondary" onclick="restartGame()">
+                    <i class="fas fa-redo" style="margin-left: 10px;"></i>
+                    إعادة اللعب
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Video Modal -->
+    <div id="video-modal" class="video-modal">
+        <div class="video-container">
+            <button class="video-close-btn" onclick="closeVideoModal()">✕</button>
+            <video id="video-player" controls style="width: 100%; height: auto;">
+                <source src="z8y0qvtbexrmt0cvwvkvw1qthm_result_.mp4" type="video/mp4">
+                متصفحك لا يدعم تشغيل الفيديو
+            </video>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    
+    <script>
+        // ============ تهيئة المتغيرات الأساسية ============
+        let scene, camera, renderer;
+        let vehicles = [], buildingMeshes = [];
+        const loader = new THREE.GLTFLoader();
+        const carModels = [
+            "sedan.glb", "sedan-sports.glb", "hatchback-sports.glb", "suv.glb", 
+            "suv-luxury.glb", "van.glb", "truck.glb", "taxi.glb", 
+            "race.glb", "delivery.glb", "police.glb", "ambulance.glb"
+        ];
+        const carColors = [
+            0xFF6B6B, 0x4ECDC4, 0xFFD166, 0x06D6A0, 0x7209B7, 0x118AB2, 0xEF476F,
+            0xFF1744, 0xFF9800, 0x2196F3, 0x9C27B0, 0x00BCD4, 0x4CAF50, 0xFFEB3B,
+            0xF44336, 0x00897B, 0x5E35B1, 0x00838F, 0xE91E63, 0xFBC02D
+        ];
+        
+        let trafficLights = {
+            vertical: { state: 'green', timeLeft: 30, timer: null },
+            horizontal: { state: 'red', timeLeft: 30, timer: null }
+        };
+        
+        let gameScore = 0, gameTime = 0, levelCompleteShown = false;
+        let gameSpeed = 1.0, autoSwitchTimer = 30;
+        let keys = {}, notificationId = 0;
+        let cameraMoving = true;
+        
+        // نظام الأصوات
+        let audioContext = null;
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioContext;
+        }
+        
+        // صوت محرك العربية
+        function playEngineSound(frequency = 400, duration = 0.1) {
+            const ctx = initAudio();
+            const oscillator = ctx.createOscillator();
+            const gain = ctx.createGain();
+            
+            oscillator.connect(gain);
+            gain.connect(ctx.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = 'triangle';
+            
+            gain.gain.setValueAtTime(0.05, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
+            
+            oscillator.start(ctx.currentTime);
+            oscillator.stop(ctx.currentTime + duration);
+        }
+        
+        // صوت الفرامل
+        function playBrakeSound() {
+            const ctx = initAudio();
+            const oscillator = ctx.createOscillator();
+            const gain = ctx.createGain();
+            
+            oscillator.connect(gain);
+            gain.connect(ctx.destination);
+            
+            oscillator.frequency.setValueAtTime(300, ctx.currentTime);
+            oscillator.frequency.linearRampToValueAtTime(200, ctx.currentTime + 0.2);
+            oscillator.type = 'square';
+            
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+            
+            oscillator.start(ctx.currentTime);
+            oscillator.stop(ctx.currentTime + 0.2);
+        }
+        
+        // صوت الإشارة المرورية
+        function playTrafficLightSound() {
+            const ctx = initAudio();
+            const oscillator = ctx.createOscillator();
+            const gain = ctx.createGain();
+            
+            oscillator.connect(gain);
+            gain.connect(ctx.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+            
+            oscillator.start(ctx.currentTime);
+            oscillator.stop(ctx.currentTime + 0.3);
+        }
+        
+        const missionSystem = {
+            missions: [
+                { id: 1, text: "اخفض الازدحام في الطريق الرأسي 🟩", completed: false, icon: "🚗", points: 15 },
+                { id: 2, text: "اخفض الازدحام في الطريق الأفقي 🟦", completed: false, icon: "🚙", points: 15 },
+                { id: 3, text: "حافظ على حركة سلسة لمدة دقيقة ⏰", completed: false, icon: "⏱️", points: 20 },
+                { id: 4, text: "حقق التوازن المثالي في المدينة ⭐", completed: false, icon: "🎯", points: 25 }
+            ],
+            completed: 0,
+            total: 4
+        };
+        
+        // ============ فئة المركبة ============
+        class Vehicle {
+            constructor(roadPosition, startOffset, model, roadType) {
+                this.model = model;
+                this.roadType = roadType;
+                this.speed = 0.02 + Math.random() * 0.04;  // سرعة أبطأ وأكثر واقعية
+                this.mesh = null;
+                this.collisionRadius = 3;
+                this.isStopped = false;
+                this.originalSpeed = this.speed;
+                this.color = carColors[Math.floor(Math.random() * carColors.length)];
+                
+                // اختيار الحارة عند الإنشاء
+                this.selectedLane = Math.random() > 0.5 ? -8 : 8;
+                
+                if (roadType === 'vertical') {
+                    this.posX = this.selectedLane;
+                    this.posZ = startOffset;
+                } else {
+                    this.posX = startOffset;
+                    this.posZ = this.selectedLane;
+                }
+            }
+            
+            update() {
+                if (!this.mesh) return;
+                
+                const light = trafficLights[this.roadType];
+                this.isStopped = (light.state === 'red');
+                
+                // تجنب التصادمات - فقط مع العربات في نفس المسار والحارة
+                if (!this.isStopped) {
+                    let minDistanceAhead = 10;
+                    for (let otherVehicle of vehicles) {
+                        if (otherVehicle !== this && otherVehicle.mesh) {
+                            // تفقد فقط العربات في نفس المسار
+                            if (otherVehicle.roadType !== this.roadType) continue;
+                            
+                            const dx = otherVehicle.mesh.position.x - this.mesh.position.x;
+                            const dz = otherVehicle.mesh.position.z - this.mesh.position.z;
+                            
+                            // التحقق من نفس الحارة (فرق صغير في X أو Z)
+                            let sameDirection = false;
+                            if (this.roadType === 'vertical' && Math.abs(dx) < 2) {
+                                sameDirection = true;
+                            } else if (this.roadType === 'horizontal' && Math.abs(dz) < 2) {
+                                sameDirection = true;
+                            }
+                            
+                            if (sameDirection) {
+                                const dist = this.mesh.position.distanceTo(otherVehicle.mesh.position);
+                                if (dist < 10 && dist > 0.5) {
+                                    // تفقد العربات أمامها فقط
+                                    if (this.roadType === 'vertical') {
+                                        if ((dz > 0 && this.speed > 0) || (dz < 0 && this.speed < 0)) {
+                                            this.isStopped = true;
+                                        }
+                                    } else {
+                                        if ((dx > 0 && this.speed > 0) || (dx < 0 && this.speed < 0)) {
+                                            this.isStopped = true;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                if (this.isStopped && this.speed > 0.001) {
+                    this.speed *= 0.92;
+                    // صوت الفرامل عند التوقف
+                    if (Math.random() > 0.8) playBrakeSound();
+                } else if (!this.isStopped && this.speed < this.originalSpeed) {
+                    this.speed *= 1.06;
+                    // صوت محرك عند التسارع
+                    if (Math.random() > 0.7) playEngineSound(300 + Math.random() * 200, 0.05);
+                }
+                
+                let moveAmount = this.speed * gameSpeed;
+                
+                if (this.roadType === 'vertical') {
+                    // الحركة على المحور Z
+                    if (!this.isStopped || this.speed > 0.01) {
+                        this.posZ += moveAmount;
+                    }
+                    
+                    // إعادة تعيين الموضع
+                    if (this.posZ > 160) this.posZ = -160;
+                    if (this.posZ < -160) this.posZ = 160;
+                    
+                    // موضع ثابت على الحارة المختارة
+                    this.posX = this.selectedLane;
+                    
+                    this.mesh.position.x = this.posX;
+                    this.mesh.position.y = 0.5;
+                    this.mesh.position.z = this.posZ;
+                    this.mesh.rotation.y = 0;
+                } else {
+                    // الحركة على المحور X
+                    if (!this.isStopped || this.speed > 0.01) {
+                        this.posX += moveAmount;
+                    }
+                    
+                    // إعادة تعيين الموضع
+                    if (this.posX > 160) this.posX = -160;
+                    if (this.posX < -160) this.posX = 160;
+                    
+                    // موضع ثابت على الحارة المختارة
+                    this.posZ = this.selectedLane;
+                    
+                    this.mesh.position.x = this.posX;
+                    this.mesh.position.y = 0.5;
+                    this.mesh.position.z = this.posZ;
+                    this.mesh.rotation.y = Math.PI / 2;
+                }
+            }
+        }
+        
+        // ============ نظام الإشعارات ============
+        function showNotification(message, type = 'info', duration = 3000) {
+            const container = document.getElementById('notification-container');
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.id = `notification-${notificationId++}`;
+            
+            const icons = {
+                info: { icon: 'ℹ️', color: 'var(--primary)' },
+                success: { icon: '✅', color: 'var(--success)' },
+                warning: { icon: '⚠️', color: 'var(--accent)' },
+                error: { icon: '❌', color: 'var(--secondary)' }
+            };
+            
+                notification.innerHTML = `
+                <div class="notification-icon" style="color: ${icons[type].color}">${icons[type].icon}</div>
+                <div class="notification-content">
+                    <div class="notification-title">${type === 'success' ? 'نجاح!' : 'معلومة'}</div>
+                    <div class="notification-message">${message.replace(/<br>/g, '<br>')}</div>
+                </div>
+            `;
+            
+            container.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideInRight 0.5s ease reverse';
+                setTimeout(() => notification.remove(), 500);
+            }, duration);
+        }
+        
+        // ============ تحديث مؤشر الازدحام ============
+        function updateCongestionLevel() {
+            const stoppedCars = vehicles.filter(v => v.isStopped).length;
+            const totalCars = vehicles.length;
+            const movingCars = totalCars - stoppedCars;
+            
+            let congestionPercent;
+            if (totalCars === 0) {
+                congestionPercent = 0;
+            } else {
+                const stopPercentage = (stoppedCars / totalCars) * 100;
+                congestionPercent = Math.max(5, Math.min(95, 50 - (missionSystem.completed * 12) - (stopPercentage * 0.25)));
+            }
+            
+            // تحديث واجهة المستخدم
+            document.getElementById('congestion-level').textContent = Math.round(congestionPercent) + '%';
+            document.getElementById('congestion-bar').style.width = congestionPercent + '%';
+            
+            // تغيير اللون حسب المستوى
+            let color;
+            if (congestionPercent <= 20) {
+                color = 'linear-gradient(90deg, var(--success), #06b48d)';
+                document.getElementById('congestion-level').style.color = 'var(--success)';
+            } else if (congestionPercent <= 40) {
+                color = 'linear-gradient(90deg, var(--accent), #ffb347)';
+                document.getElementById('congestion-level').style.color = 'var(--accent)';
+            } else {
+                color = 'linear-gradient(90deg, var(--secondary), var(--secondary-dark))';
+                document.getElementById('congestion-level').style.color = 'var(--secondary)';
+            }
+            
+            document.getElementById('congestion-bar').style.background = color;
+            
+            // تحديث الإحصائيات
+            document.getElementById('car-count').textContent = totalCars;
+            document.getElementById('stopped-count').textContent = stoppedCars;
+            document.getElementById('moving-count').textContent = movingCars;
+            
+            // تحديث كفاءة النظام
+            const efficiency = Math.round(100 - congestionPercent);
+            document.getElementById('efficiency-score').textContent = efficiency + '%';
+            
+            return congestionPercent;
+        }
+        
+        // ============ تبديل الإشارات المرورية ============
+        function toggleTrafficLight(roadType) {
+            if (!trafficLights[roadType]) return;
+            
+            // تبديل الحالة
+            trafficLights[roadType].state = trafficLights[roadType].state === 'green' ? 'red' : 'green';
+            trafficLights[roadType].timeLeft = 30;
+            
+            // تحديث واجهة المستخدم
+            updateTrafficLightUI();
+            
+            // إضافة النقاط
+            gameScore += 5;
+            document.getElementById('score').textContent = gameScore;
+            
+            // إشعار
+            showNotification(
+                `تبديل إشارة ${roadType === 'vertical' ? 'رأسية' : 'أفقية'}`,
+                'info'
+            );
+            
+            autoSwitchTimer = 30;
+            
+            // تحقق من المهام
+            checkMissions();
+        }
+        
+        // ============ تحديث واجهة الإشارات ============
+        function updateTrafficLightUI() {
+            const vLight = document.getElementById('vertical-light');
+            const hLight = document.getElementById('horizontal-light');
+            
+            // الطرق الرأسية
+            if (trafficLights.vertical.state === 'green') {
+                vLight.classList.add('active');
+                vLight.querySelector('.light-icon').textContent = '🟢';
+                vLight.style.background = 'linear-gradient(135deg, rgba(78, 205, 196, 0.3), rgba(68, 160, 141, 0.3))';
+                vLight.style.borderColor = 'var(--primary)';
+            } else {
+                vLight.classList.remove('active');
+                vLight.querySelector('.light-icon').textContent = '🔴';
+                vLight.style.background = 'linear-gradient(135deg, rgba(255, 107, 107, 0.3), rgba(255, 71, 87, 0.3))';
+                vLight.style.borderColor = 'var(--secondary)';
+            }
+            
+            // الطرق الأفقية
+            if (trafficLights.horizontal.state === 'green') {
+                hLight.classList.add('active');
+                hLight.querySelector('.light-icon').textContent = '🟢';
+                hLight.style.background = 'linear-gradient(135deg, rgba(78, 205, 196, 0.3), rgba(68, 160, 141, 0.3))';
+                hLight.style.borderColor = 'var(--primary)';
+            } else {
+                hLight.classList.remove('active');
+                hLight.querySelector('.light-icon').textContent = '🔴';
+                hLight.style.background = 'linear-gradient(135deg, rgba(255, 107, 107, 0.3), rgba(255, 71, 87, 0.3))';
+                hLight.style.borderColor = 'var(--secondary)';
+            }
+            
+            // تحديث العدادات
+            vLight.querySelector('.light-timer').textContent = trafficLights.vertical.timeLeft + ' ثانية';
+            hLight.querySelector('.light-timer').textContent = trafficLights.horizontal.timeLeft + ' ثانية';
+        }
+        
+        // ============ إنشاء المركبات ============
+        function createVehicles() {
+            const roads = [-60, 0, 60];
+            
+            // مركبات الطرق الرأسية - 3 عربيات لكل حارة
+            roads.forEach(pos => {
+                for (let i = 0; i < 3; i++) {
+                    const model = carModels[Math.floor(Math.random() * carModels.length)];
+                    const vehicle = new Vehicle(pos, Math.random() * 300 - 150, model, 'vertical');
+                    vehicles.push(vehicle);
+                    
+                    setTimeout(() => loadCarModel(vehicle), i * 150);
+                }
+            });
+            
+            // مركبات الطرق الأفقية - 3 عربيات لكل حارة
+            roads.forEach(pos => {
+                for (let i = 0; i < 3; i++) {
+                    const model = carModels[Math.floor(Math.random() * carModels.length)];
+                    const vehicle = new Vehicle(pos, Math.random() * 300 - 150, model, 'horizontal');
+                    vehicles.push(vehicle);
+                    
+                    setTimeout(() => loadCarModel(vehicle), i * 150 + 50);
+                }
+            });
+        }
+        
+        // ============ تحميل نموذج المركبة ============
+        function loadCarModel(vehicle) {
+            // محاولة تحميل النموذج الحقيقي
+            const modelPath = `kenney_car-kit/Models/GLB format/${vehicle.model}`;
+            
+            loader.load(modelPath, (gltf) => {
+                const model = gltf.scene;
+                model.scale.set(1.5, 1.5, 1.5);  // حجم أصغر
+                
+                model.traverse(node => {
+                    if (node.isMesh) {
+                        node.castShadow = true;
+                        node.receiveShadow = true;
+                        
+                        // عدم تغيير لون المركبة - استخدام الألوان الأصلية من النموذج
+                        // if (node.material) {
+                        //     node.material = new THREE.MeshPhongMaterial({
+                        //         color: vehicle.color,
+                        //         shininess: 100
+                        //     });
+                        // }
+                    }
+                });
+                
+                // وضع المركبة في المكان الصحيح
+                model.position.set(vehicle.posX, 0.5, vehicle.posZ);
+                if (vehicle.roadType === 'vertical') {
+                    model.rotation.y = 0;
+                } else {
+                    model.rotation.y = Math.PI / 2;
+                }
+                
+                scene.add(model);
+                vehicle.mesh = model;
+                
+            }, undefined, (error) => {
+                // استخدام نموذج بديل إذا فشل التحميل
+                createFallbackCar(vehicle);
+            });
+        }
+        
+        // ============ نموذج مركبة بديل ============
+        function createFallbackCar(vehicle) {
+            const group = new THREE.Group();
+            
+            // هيكل السيارة
+            const bodyGeometry = new THREE.BoxGeometry(6, 3, 2.5);
+            const bodyMaterial = new THREE.MeshPhongMaterial({
+                color: vehicle.color,
+                shininess: 100
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.castShadow = true;
+            body.receiveShadow = true;
+            group.add(body);
+            
+            // النوافذ
+            const windowGeometry = new THREE.BoxGeometry(4, 1.5, 2.6);
+            const windowMaterial = new THREE.MeshPhongMaterial({
+                color: 0x222222,
+                transparent: true,
+                opacity: 0.8
+            });
+            const windows = new THREE.Mesh(windowGeometry, windowMaterial);
+            windows.position.y = 1;
+            group.add(windows);
+            
+            // العجلات - سطح محسّن بعدد أجزاء أكثر
+            const wheelGeometry = new THREE.CylinderGeometry(0.8, 0.8, 0.5, 32);
+            const wheelMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x222222,
+                roughness: 0.6,
+                metalness: 0.2
+            });
+            
+            for (let i = 0; i < 4; i++) {
+                const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+                wheel.rotation.z = Math.PI / 2;
+                
+                const xPos = i < 2 ? -2 : 2;
+                const zPos = i % 2 === 0 ? -1 : 1;
+                
+                wheel.position.set(xPos, -1.2, zPos);
+                group.add(wheel);
+            }
+            
+            // إضاءة أمامية
+            const lightGeometry = new THREE.SphereGeometry(0.3, 8, 8);
+            const frontLight = new THREE.Mesh(lightGeometry, new THREE.MeshPhongMaterial({
+                color: 0xFFFF99,
+                emissive: 0xFFFF44
+            }));
+            frontLight.position.set(0, -0.5, 1.3);
+            group.add(frontLight);
+            
+            // وضع المركبة
+            group.position.set(vehicle.posX, 0.5, vehicle.posZ);
+            if (vehicle.roadType === 'vertical') {
+                group.rotation.y = 0;
+            } else {
+                group.rotation.y = Math.PI / 2;
+            }
+            
+            scene.add(group);
+            vehicle.mesh = group;
+        }
+        
+        // ============ تحديث عرض المهام ============
+        function updateMissionsDisplay() {
+            const list = document.getElementById('missions-list');
+            list.innerHTML = '';
+            
+            missionSystem.missions.forEach((mission, index) => {
+                const item = document.createElement('div');
+                item.className = `mission-item ${mission.completed ? 'completed' : ''}`;
+                item.style.animationDelay = `${index * 0.1}s`;
+                
+                item.innerHTML = `
+                    <div class="mission-icon">${mission.icon}</div>
+                    <div class="mission-content">
+                        <div class="mission-title">${mission.text}</div>
+                        <div class="mission-status">${mission.completed ? '✅ مكتملة' : '⏳ جارية'}</div>
+                    </div>
+                    <div class="mission-points">+${mission.points}</div>
+                `;
+                
+                item.addEventListener('click', () => {
+                    if (!mission.completed) {
+                        completeMission(mission.id);
+                    }
+                });
+                
+                list.appendChild(item);
+            });
+            
+            // تحديث شريط التقدم
+            document.getElementById('missions-completed').textContent = missionSystem.completed;
+            document.getElementById('missions-progress').style.width = `${(missionSystem.completed / missionSystem.total) * 100}%`;
+        }
+        
+        // ============ إكمال المهمة ============
+        function completeMission(missionId) {
+            const mission = missionSystem.missions.find(m => m.id === missionId);
+            
+            if (!mission || mission.completed) return;
+            
+            mission.completed = true;
+            missionSystem.completed++;
+            gameScore += mission.points;
+            
+            // تحديث النقاط
+            document.getElementById('score').textContent = gameScore;
+            
+            // تحديث العرض
+            updateMissionsDisplay();
+            
+            // إشعار
+            showNotification(
+                `مهمة مكتملة! +${mission.points} نقطة`,
+                'success'
+            );
+            
+            // تحقق إذا اكتملت جميع المهام
+            if (missionSystem.completed === missionSystem.total) {
+                setTimeout(() => {
+                    showNotification('🎉 جميع المهام اكتملت! تهانينا!', 'success', 5000);
+                }, 1000);
+            }
+        }
+        
+        // ============ التحقق من المهام ============
+        function checkMissions() {
+            // المهمة 3: الحفاظ على حركة سلسة لمدة دقيقة
+            if (gameTime >= 60 && !missionSystem.missions[2].completed) {
+                completeMission(3);
+            }
+            
+            // المهمة 4: تحقيق التوازن المثالي (ازدحام أقل من 20%)
+            const congestion = updateCongestionLevel();
+            if (congestion <= 20 && !missionSystem.missions[3].completed) {
+                completeMission(4);
+            }
+        }
+        
+        // ============ تهيئة اللعبة ============
+        function init() {
+            // إنشاء المشهد
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0a14);
+            scene.fog = new THREE.Fog(0x0a0a14, 500, 1500);
+            
+            // إنشاء الكاميرا
+            camera = new THREE.PerspectiveCamera(
+                60,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                2000
+            );
+            camera.position.set(0, 140, 50);
+            camera.lookAt(0, 5, 0);
+            
+            // إنشاء المُعرض
+            renderer = new THREE.WebGLRenderer({ 
+                antialias: true,
+                powerPreference: "high-performance"
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            document.body.appendChild(renderer.domElement);
+            
+            // الإضاءة
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            directionalLight.position.set(150, 350, 150);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            directionalLight.shadow.camera.left = -150;
+            directionalLight.shadow.camera.right = 150;
+            directionalLight.shadow.camera.top = 150;
+            directionalLight.shadow.camera.bottom = -150;
+            scene.add(directionalLight);
+            
+            const rimLight = new THREE.DirectionalLight(0x7799ff, 0.5);
+            rimLight.position.set(-150, 200, -150);
+            scene.add(rimLight);
+            
+            // أضاءة إضافية لتحسين المنظر
+            const fillLight = new THREE.DirectionalLight(0x88ddff, 0.4);
+            fillLight.position.set(150, 100, 50);
+            scene.add(fillLight);
+            
+            // الأرضية - تحسينات
+            const groundGeometry = new THREE.PlaneGeometry(500, 500);
+            const groundMaterial = new THREE.MeshPhongMaterial({
+                color: 0x1a3a1a,  // أخضر داكن محسّن
+                shininess: 10
+            });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            
+            // إضافة نمط شبكة دقيق على الأرضية
+            const gridHelper = new THREE.GridHelper(400, 40, 0x444444, 0x222222);
+            gridHelper.position.y = 0.01;
+            scene.add(gridHelper);
+            
+            // الطرق
+            createRoads();
+            
+            // المباني
+            createBuildings();
+            
+            // المركبات
+            createVehicles();
+            
+            // المهام
+            updateMissionsDisplay();
+            
+            // المستمعين للأحداث
+            setupEventListeners();
+            
+            // بدء المؤقتات
+            startTimers();
+        }
+        
+        // ============ إنشاء الطرق ============
+        function createRoads() {
+            // مادة الطريق
+            const roadMat = new THREE.MeshPhongMaterial({
+                color: 0x2a2a2a,
+                shininess: 80
+            });
+            
+            // مادة الخطوط البيضاء - خفيفة
+            const lineMat = new THREE.MeshPhongMaterial({
+                color: 0xFFFFFF,
+                emissive: 0xCCCCCC,
+                emissiveIntensity: 0.2,
+                shininess: 100
+            });
+            
+            // شارع أفقي
+            const hRoad = new THREE.Mesh(
+                new THREE.PlaneGeometry(300, 30),
+                roadMat
+            );
+            hRoad.position.set(0, 0.05, 0);
+            hRoad.rotation.x = -Math.PI / 2;
+            hRoad.receiveShadow = true;
+            scene.add(hRoad);
+            
+            // خطوط الحارات الأفقية - متصل
+            const hLine1 = new THREE.Mesh(
+                new THREE.PlaneGeometry(300, 0.6),
+                lineMat
+            );
+            hLine1.position.set(0, 0.061, -7.5);
+            hLine1.rotation.x = -Math.PI / 2;
+            scene.add(hLine1);
+            
+            const hLine2 = new THREE.Mesh(
+                new THREE.PlaneGeometry(300, 0.6),
+                lineMat
+            );
+            hLine2.position.set(0, 0.061, 7.5);
+            hLine2.rotation.x = -Math.PI / 2;
+            scene.add(hLine2);
+            
+            // خط وسط الطريق الأفقي
+            const hCenterLine = new THREE.Mesh(
+                new THREE.PlaneGeometry(300, 0.3),
+                lineMat
+            );
+            hCenterLine.position.set(0, 0.062, 0);
+            hCenterLine.rotation.x = -Math.PI / 2;
+            scene.add(hCenterLine);
+            
+            // شارع رأسي
+            const vRoad = new THREE.Mesh(
+                new THREE.PlaneGeometry(30, 300),
+                roadMat
+            );
+            vRoad.position.set(0, 0.05, 0);
+            vRoad.rotation.x = -Math.PI / 2;
+            vRoad.receiveShadow = true;
+            scene.add(vRoad);
+            
+            // خطوط الحارات الرأسية - متصل
+            const vLine1 = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.6, 300),
+                lineMat
+            );
+            vLine1.position.set(-7.5, 0.061, 0);
+            vLine1.rotation.x = -Math.PI / 2;
+            scene.add(vLine1);
+            
+            const vLine2 = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.6, 300),
+                lineMat
+            );
+            vLine2.position.set(7.5, 0.061, 0);
+            vLine2.rotation.x = -Math.PI / 2;
+            scene.add(vLine2);
+            
+            // خط وسط الطريق الرأسي
+            const vCenterLine = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.3, 300),
+                lineMat
+            );
+            vCenterLine.position.set(0, 0.062, 0);
+            vCenterLine.rotation.x = -Math.PI / 2;
+            scene.add(vCenterLine);
+        }
+        
+        // ============ إنشاء المباني ============
+        // بيانات المباني - شبكة منتظمة وآمنة تماماً بعيدة عن الطرق
+        const myCityData = [
+            // الصف الأول (Z = -80)
+            { name: "المستشفى 🏥", x: -140, z: -80, model: "building-a.glb", scale: 3.5 },
+            { name: "المدرسة 🏫", x: -100, z: -80, model: "building-b.glb", scale: 3.5 },
+            { name: "مركز الطاقة ⚡", x: 100, z: -80, model: "building-c.glb", scale: 3.5 },
+            { name: "الفندق الخمس نجوم ⭐", x: 140, z: -80, model: "building-i.glb", scale: 3.5 },
+            
+            // الصف الثاني (Z = -40)
+            { name: "مركز التسوق 🛍️", x: -140, z: -40, model: "building-e.glb", scale: 3.5 },
+            { name: "المكتبة 📚", x: -100, z: -40, model: "building-f.glb", scale: 3.5 },
+            { name: "مركز الشرطة 🚔", x: 100, z: -40, model: "building-g.glb", scale: 3.5 },
+            { name: "مركز الصحة 🏥", x: 140, z: -40, model: "building-j.glb", scale: 3.5 },
+            
+            // الصف الثالث (Z = 40)
+            { name: "محطة المترو 🚇", x: -140, z: 40, model: "building-d.glb", scale: 3.5 },
+            { name: "مركز الفنون 🎨", x: -100, z: 40, model: "building-k.glb", scale: 3 },
+            { name: "حديقة المدينة 🌳", x: 100, z: 40, model: "building-h.glb", scale: 3 },
+            { name: "محطة القطار 🚂", x: 140, z: 40, model: "building-l.glb", scale: 3.5 },
+            
+            // الصف الرابع (Z = 80)
+            { name: "مركز الابتكار 💡", x: -140, z: 80, model: "building-m.glb", scale: 3.5 },
+            { name: "المتحف 🏛️", x: -100, z: 80, model: "building-n.glb", scale: 3.5 },
+            { name: "المقر الرئيسي 🏰", x: 100, z: 80, model: "building-skyscraper-e.glb", scale: 3.5 },
+            { name: "مصنع التكنولوجيا 🤖", x: 140, z: 80, model: "building-a.glb", scale: 3.5 }
+        ];
+
+        const treeModels = [
+            "tree_oak.glb", "tree_pine.glb", "tree_palm.glb", "tree_default.glb",
+            "tree_detailed.glb", "tree_tall.glb", "tree_fat.glb", "tree_simple.glb",
+            "tree_small.glb", "tree_thin.glb", "tree_palmTall.glb", "tree_palmShort.glb"
+        ];
+        
+        const rockModels = [
+            "rock_largeA.glb", "rock_largeB.glb", "rock_largeC.glb", "rock_largeD.glb", 
+            "rock_largeE.glb", "rock_largeF.glb", "rock_smallA.glb", "rock_smallB.glb",
+            "rock_smallC.glb", "rock_smallD.glb", "rock_smallE.glb", "rock_smallF.glb"
+        ];
+        
+        const flowerModels = [
+            "flower_redA.glb", "flower_redB.glb", "flower_redC.glb",
+            "flower_yellowA.glb", "flower_yellowB.glb", "flower_yellowC.glb",
+            "flower_purpleA.glb", "flower_purpleB.glb", "flower_purpleC.glb"
+        ];
+
+        const bushModels = [
+            "plant_bushLarge.glb", "plant_bush.glb", "plant_bushSmall.glb",
+            "plant_bushDetailed.glb", "plant_bushLargeTriangle.glb", "plant_bushTriangle.glb"
+        ];
+
+        const decorModels = [
+            "flower_redA.glb", "flower_redB.glb", "flower_redC.glb",
+            "flower_yellowA.glb", "flower_yellowB.glb", "flower_yellowC.glb",
+            "flower_purpleA.glb", "flower_purpleB.glb", "flower_purpleC.glb",
+            "mushroom_red.glb", "mushroom_tan.glb", "mushroom_redGroup.glb",
+            "grass.glb", "grass_large.glb", "grass_leafs.glb"
+        ];
+
+        function isNotOnStreet(x, z) {
+            const streetSpacing = 80;
+            const streetWidth = 15;
+            
+            for (let streetX = -400; streetX <= 400; streetX += streetSpacing) {
+                if (Math.abs(x - streetX) < streetWidth) return false;
+            }
+            
+            for (let streetZ = -400; streetZ <= 400; streetZ += streetSpacing) {
+                if (Math.abs(z - streetZ) < streetWidth) return false;
+            }
+            
+            return true;
+        }
+
+        let natureItems = [];
+
+        // حديقة صغيرة وسط المدينة
+        const gardenCenterX = 0;
+        const gardenCenterZ = -30;
+        const gardenRadius = 40;  // حديقة أصغر
+        const gardenSpacing = 15;  // مسافة أكبر بين العناصر
+        
+        for (let gx = -gardenRadius; gx <= gardenRadius; gx += gardenSpacing) {
+            for (let gz = -gardenRadius; gz <= gardenRadius; gz += gardenSpacing) {
+                const x = gardenCenterX + gx;
+                const z = gardenCenterZ + gz;
+                
+                const distToCenter = Math.sqrt(x * x + z * z);
+                
+                if (distToCenter < gardenRadius && distToCenter > 6 && isNotOnStreet(x, z)) {
+                    const rand = Math.random();
+                    let model;
+                    let type = 'plant';
+                    
+                    if (rand < 0.35) {
+                        model = treeModels[Math.floor(Math.random() * treeModels.length)];
+                        type = 'tree';
+                    } else if (rand < 0.55) {
+                        model = bushModels[Math.floor(Math.random() * bushModels.length)];
+                        type = 'bush';
+                    } else if (rand < 0.80) {
+                        model = flowerModels[Math.floor(Math.random() * flowerModels.length)];
+                        type = 'flower';
+                    } else {
+                        model = rockModels[Math.floor(Math.random() * rockModels.length)];
+                        type = 'rock';
+                    }
+                    
+                    const scale = 2.5 + Math.random() * 2.8;
+                    natureItems.push({ 
+                        x, z, model, scale, 
+                        rotation: Math.random() * Math.PI * 2,
+                        type: type,
+                        groundLevel: true
+                    });
+                }
+            }
+        }
+        
+        // حديقة ثانية - جهة اليمين
+        const garden2CenterX = 80;
+        const garden2CenterZ = 100;
+        const garden2Radius = 40;
+        const garden2Spacing = 12;
+        
+        for (let gx = -garden2Radius; gx <= garden2Radius; gx += garden2Spacing) {
+            for (let gz = -garden2Radius; gz <= garden2Radius; gz += garden2Spacing) {
+                const x = garden2CenterX + gx;
+                const z = garden2CenterZ + gz;
+                
+                const distToCenter = Math.sqrt((x - garden2CenterX) * (x - garden2CenterX) + (z - garden2CenterZ) * (z - garden2CenterZ));
+                
+                if (distToCenter < garden2Radius && distToCenter > 8 && isNotOnStreet(x, z)) {
+                    const rand = Math.random();
+                    let model;
+                    let type = 'plant';
+                    
+                    if (rand < 0.40) {
+                        model = treeModels[Math.floor(Math.random() * treeModels.length)];
+                        type = 'tree';
+                    } else if (rand < 0.65) {
+                        model = bushModels[Math.floor(Math.random() * bushModels.length)];
+                        type = 'bush';
+                    } else if (rand < 0.85) {
+                        model = flowerModels[Math.floor(Math.random() * flowerModels.length)];
+                        type = 'flower';
+                    } else {
+                        model = rockModels[Math.floor(Math.random() * rockModels.length)];
+                        type = 'rock';
+                    }
+                    
+                    const scale = 2.8 + Math.random() * 3.0;
+                    natureItems.push({ 
+                        x, z, model, scale, 
+                        rotation: Math.random() * Math.PI * 2,
+                        type: type,
+                        groundLevel: true
+                    });
+                }
+            }
+        }
+        
+        // العناصر الطبيعية حول المباني - عدد أقل
+        myCityData.forEach((building, idx) => {
+            if (idx >= 12) return;
+            
+            for (let i = 0; i < 1; i++) {  // عنصر واحد فقط لكل مبنى
+                let x, z, attempts = 0;
+                let validPosition = false;
+                
+                while (!validPosition && attempts < 10) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = 25 + Math.random() * 15;
+                    
+                    x = building.x + Math.cos(angle) * distance;
+                    z = building.z + Math.sin(angle) * distance;
+                    
+                    if (Math.abs(x) < 200 && Math.abs(z) < 150 && isNotOnStreet(x, z)) {
+                        validPosition = true;
+                    }
+                    attempts++;
+                }
+                
+                if (validPosition) {
+                    const rand = Math.random();
+                    let model;
+                    if (rand < 0.5) {
+                        model = treeModels[Math.floor(Math.random() * treeModels.length)];
+                    } else if (rand < 0.75) {
+                        model = decorModels[Math.floor(Math.random() * decorModels.length)];
+                    } else {
+                        model = rockModels[Math.floor(Math.random() * rockModels.length)];
+                    }
+                    
+                    const scale = 2.0 + Math.random() * 1.5;
+                    natureItems.push({ 
+                        x, z, model, scale, 
+                        rotation: Math.random() * Math.PI * 2,
+                        type: model.includes('tree') ? 'tree' : model.includes('rock') ? 'rock' : 'plant',
+                        groundLevel: true
+                    });
+                }
+            }
+        });
+        
+        function createBuildings() {
+            let loadedCount = 0;
+            
+            // تحميل المباني من البيانات الجديدة
+            myCityData.forEach((data, idx) => {
+                const modelPath = `kenney_city-kit-commercial_2.1 (1)/Models/GLB format/${data.model}`;
+                
+                loader.load(modelPath, (gltf) => {
+                    const model = gltf.scene;
+                    model.position.set(data.x, 0, data.z);
+                    model.scale.set(data.scale || 5, data.scale || 5, data.scale || 5);
+                    model.userData = { 
+                        name: data.name,
+                        buildingIndex: idx,
+                        collisionRadius: (data.scale || 5) * 2.5
+                    };
+                    
+                    model.traverse(n => { 
+                        if(n.isMesh) { 
+                            n.castShadow = true;
+                            n.receiveShadow = true;
+                        } 
+                    });
+
+                    scene.add(model);
+                    buildingMeshes.push(model);
+                    
+                    loadedCount++;
+                    if(loadedCount === myCityData.length) {
+                        loadNatureElements();
+                    }
+                }, undefined, (err) => {
+                    console.error(`خطأ في تحميل ${data.model}:`, err);
+                    const colors = [0xFF6B6B, 0x4ECDC4, 0x45B7D1, 0xFFA07A, 0x98D8C8];
+                    const box = new THREE.Mesh(
+                        new THREE.BoxGeometry(12, 35, 12),
+                        new THREE.MeshPhongMaterial({ color: colors[Math.floor(Math.random() * colors.length)] })
+                    );
+                    box.position.set(data.x, 17.5, data.z);
+                    box.userData = { 
+                        name: data.name,
+                        buildingIndex: idx,
+                        collisionRadius: 10
+                    };
+                    scene.add(box);
+                    buildingMeshes.push(box);
+                    
+                    loadedCount++;
+                    if(loadedCount === myCityData.length) {
+                        loadNatureElements();
+                    }
+                });
+            });
+        }
+        
+        function loadNatureElements() {
+            if(natureItems.length === 0) {
+                return;
+            } else {
+                let natureLoaded = 0;
+                natureItems.forEach(item => {
+                    const naturePath = `kenney_nature-kit/Models/GLTF format/${item.model}`;
+                    loader.load(naturePath, (gltf) => {
+                        const model = gltf.scene;
+                        const yPosition = item.groundLevel ? 0 : 0;
+                        model.position.set(item.x, yPosition, item.z);
+                        model.scale.set(item.scale, item.scale, item.scale);
+                        model.rotation.y = item.rotation;
+                        
+                        // 💥 إضافة collision shape
+                        let collisionRadius = item.scale * 1.5;
+                        if (item.type === 'tree') {
+                            collisionRadius = item.scale * 2.0;
+                        } else if (item.type === 'rock') {
+                            collisionRadius = item.scale * 1.8;
+                        }
+                        
+                        model.userData = {
+                            isNature: true,
+                            type: item.type,
+                            collisionRadius: collisionRadius
+                        };
+                        
+                        model.traverse(n => { 
+                            if(n.isMesh) { 
+                                n.castShadow = true;
+                                n.receiveShadow = true;
+                            } 
+                        });
+                        
+                        scene.add(model);
+                        buildingMeshes.push(model);
+                        
+                        natureLoaded++;
+                    }, undefined, (err) => {
+                        natureLoaded++;
+                    });
+                });
+            }
+        }
+        
+        // ============ إعداد مستمعي الأحداث ============
+        function setupEventListeners() {
+            // مفاتيح التحكم
+            document.addEventListener('keydown', (e) => {
+                keys[e.key.toLowerCase()] = true;
+                
+                if (e.key === '1') {
+                    toggleTrafficLight('vertical');
+                } else if (e.key === '2') {
+                    toggleTrafficLight('horizontal');
+                } else if (e.key === ' ') {
+                    // مسافة لتبديل السرعة
+                    gameSpeed = gameSpeed === 1.0 ? 2.0 : 1.0;
+                    showNotification(
+                        `السرعة: ${gameSpeed === 1.0 ? 'عادية' : 'سريعة'}`,
+                        'info'
+                    );
+                }
+            });
+            
+            document.addEventListener('keyup', (e) => {
+                keys[e.key.toLowerCase()] = false;
+            });
+            
+            // نقرات الإشارات المرورية
+            document.getElementById('vertical-light').addEventListener('click', () => {
+                toggleTrafficLight('vertical');
+            });
+            
+            document.getElementById('horizontal-light').addEventListener('click', () => {
+                toggleTrafficLight('horizontal');
+            });
+            
+            // زر البدء
+            document.getElementById('start-btn').addEventListener('click', () => {
+                startGame();
+            });
+            
+            // زر المساعدة
+            document.getElementById('help-btn').addEventListener('click', () => {
+                showNotification(
+                    '🚦 استخدم الأزرار 1 و 2 للتحكم بالإشارات | 🎯 هدفك: خفض الازدحام لأقل من 20% | ⭐ أكمل المهام لزيادة نقاطك',
+                    'info',
+                    5000
+                );
+            });
+            
+            // زر التحكم في الكاميرا
+            document.getElementById('camera-btn').addEventListener('click', () => {
+                cameraMoving = !cameraMoving;
+                const status = cameraMoving ? 'متحركة' : 'ثابتة';
+                showNotification(
+                    `الكاميرا الآن ${status}`,
+                    'info',
+                    2000
+                );
+            });
+            
+            // تحكم الزوم بأزرار + و - و R لإعادة التعيين
+            document.addEventListener('keydown', (e) => {
+                if (e.key === '+' || e.key === '=') {
+                    e.preventDefault();
+                    camera.position.multiplyScalar(0.9);
+                    showNotification('🔍 تقريب', 'info', 1000);
+                } else if (e.key === '-' || e.key === '_') {
+                    e.preventDefault();
+                    camera.position.multiplyScalar(1.1);
+                    showNotification('🔍 تبعيد', 'info', 1000);
+                } else if (e.key === 'r' || e.key === 'R') {
+                    // إعادة تعيين الكاميرا
+                    camera.position.set(0, 140, 50);
+                    showNotification('🎬 إعادة تعيين الكاميرا', 'info', 1000);
+                }
+            });
+            
+            // تغيير حجم النافذة
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+        
+        // ============ بدء المؤقتات ============
+        function startTimers() {
+            // مؤقت اللعبة
+            setInterval(() => {
+                gameTime++;
+                const minutes = Math.floor(gameTime / 60);
+                const seconds = gameTime % 60;
+                document.getElementById('game-time').textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                // تحقق من المهام كل دقيقة
+                if (gameTime % 60 === 0) {
+                    checkMissions();
+                }
+            }, 1000);
+            
+            // مؤشر الإشارات المرورية
+            setInterval(() => {
+                trafficLights.vertical.timeLeft--;
+                trafficLights.horizontal.timeLeft--;
+                
+                if (trafficLights.vertical.timeLeft <= 0) {
+                    trafficLights.vertical.timeLeft = 30;
+                }
+                
+                if (trafficLights.horizontal.timeLeft <= 0) {
+                    trafficLights.horizontal.timeLeft = 30;
+                }
+                
+                updateTrafficLightUI();
+            }, 1000);
+            
+            // تبديل تلقائي للإشارات كل 30 ثانية
+            setInterval(() => {
+                autoSwitchTimer--;
+                
+                if (autoSwitchTimer <= 0) {
+                    const currentVertical = trafficLights.vertical.state;
+                    const currentHorizontal = trafficLights.horizontal.state;
+                    
+                    if (currentVertical === 'green' && currentHorizontal === 'red') {
+                        toggleTrafficLight('vertical');
+                        toggleTrafficLight('horizontal');
+                        showNotification('تبديل تلقائي للإشارات', 'info');
+                    }
+                    
+                    autoSwitchTimer = 30;
+                }
+            }, 1000);
+        }
+        
+        // ============ بدء اللعبة ============
+        function startGame() {
+            // إخفاء شاشة التحميل
+            document.getElementById('loading-screen').style.display = 'none';
+            
+            // إشعار البدء
+            showNotification('ابدأ إدارة المرور! استهدف خفض الازدحام', 'info');
+            
+            // تحديث الواجهة
+            updateTrafficLightUI();
+            updateCongestionLevel();
+            
+            // بدء الرسوم المتحركة
+            animate();
+        }
+        
+        // ============ عرض شاشة النهاية ============
+        function showEndScreen() {
+            if (levelCompleteShown) return;
+            
+            levelCompleteShown = true;
+            
+            // تحديث الإحصائيات
+            const congestion = Math.round(updateCongestionLevel());
+            document.getElementById('end-congestion').textContent = congestion + '%';
+            document.getElementById('end-score').textContent = gameScore;
+            
+            const minutes = Math.floor(gameTime / 60);
+            const seconds = gameTime % 60;
+            document.getElementById('end-time').textContent = 
+                `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            // عرض الشاشة
+            document.getElementById('end-screen').style.display = 'flex';
+            
+            // إشعار النجاح
+            showNotification('🎉 نجحت في إدارة المدينة! تهانينا!', 'success', 5000);
+        }
+        
+        // ============ إعادة تشغيل اللعبة ============
+        window.restartGame = function() {
+            // إعادة تعيين المتغيرات
+            vehicles.forEach(vehicle => {
+                if (vehicle.mesh) scene.remove(vehicle.mesh);
+            });
+            
+            vehicles = [];
+            gameScore = 0;
+            gameTime = 0;
+            levelCompleteShown = false;
+            
+            // إعادة تعيين المهام
+            missionSystem.missions.forEach(mission => {
+                mission.completed = false;
+            });
+            missionSystem.completed = 0;
+            
+            // إعادة تعيين الإشارات
+            trafficLights = {
+                vertical: { state: 'green', timeLeft: 30, timer: null },
+                horizontal: { state: 'red', timeLeft: 30, timer: null }
+            };
+            
+            // إعادة التهيئة
+            createVehicles();
+            updateMissionsDisplay();
+            updateTrafficLightUI();
+            
+            // إخفاء شاشة النهاية
+            document.getElementById('end-screen').style.display = 'none';
+            
+            // إشعار
+            showNotification('إعادة تشغيل اللعبة', 'info');
+        };
+        
+        // ============ الخروج من اللعبة ============
+        window.exitGame = function() {
+            if (confirm('هل تريد العودة للصفحة الرئيسية؟')) {
+                window.location.href = 'index.html';
+            }
+        };
+        
+        // ============ دورة الرسوم المتحركة ============
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // تحديث المركبات
+            vehicles.forEach(vehicle => vehicle.update());
+            
+            // تحديث مؤشر الازدحام
+            const congestion = updateCongestionLevel();
+            
+            // تحقق من شرط الفوز
+            if (congestion <= 20 && !levelCompleteShown) {
+                setTimeout(() => showEndScreen(), 1000);
+            }
+            
+            // تحقق من شرط الخسارة
+            if (congestion >= 80) {
+                showNotification('⚠️ تحذير: الازدحام شديد!', 'warning');
+            }
+            
+            // تدوير الكاميرا ببطء (إذا كانت غير مثبتة)
+            if (cameraMoving) {
+                camera.position.x = Math.cos(Date.now() * 0.0001) * 150;
+                camera.position.z = Math.sin(Date.now() * 0.0001) * 150;
+                camera.lookAt(0, 5, 0);
+            }
+            
+            // التصيير
+            renderer.render(scene, camera);
+        }
+        
+        // ============ محاكاة تحميل السيناريو ============
+        function simulateLoading() {
+            let progress = 0;
+            const progressBar = document.getElementById('loading-progress');
+            const loadingText = document.getElementById('loading-text');
+            const messages = [
+                "جاري تحميل المدينة...",
+                "جاري إنشاء الطرق...",
+                "جاري تحميل المركبات...",
+                "جاري إعداد نظام المرور...",
+                "جاهز للانطلاق!"
+            ];
+            
+            const interval = setInterval(() => {
+                progress += 5;
+                progressBar.style.width = progress + '%';
+                loadingText.textContent = messages[Math.min(Math.floor(progress / 25), 4)];
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    loadingText.textContent = "جاهز للانطلاق!";
+                }
+            }, 150);
+        }
+        
+        // ============ فتح نافذة الفيديو ============
+        window.openVideoModal = function() {
+            // فتح الفيديو في نافذة جديدة/تاب جديد
+            window.open('z8y0qvtbexrmt0cvwvkvw1qthm_result_.mp4', '_blank');
+        };
+        
+        // ============ إغلاق نافذة الفيديو ============
+        window.closeVideoModal = function() {
+            const modal = document.getElementById('video-modal');
+            const video = document.getElementById('video-player');
+            modal.classList.remove('active');
+            video.pause();
+            video.currentTime = 0;
+        };
+        
+        // إغلاق الفيديو عند الضغط على خلفية النافذة
+        document.addEventListener('DOMContentLoaded', () => {
+            const modal = document.getElementById('video-modal');
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        closeVideoModal();
+                    }
+                });
+            }
+        });
+        
+        // ============ بدء التشغيل ============
+        window.addEventListener('DOMContentLoaded', () => {
+            // محاكاة التحميل
+            simulateLoading();
+            
+            // بدء التهيئة
+            init();
+        });
+    </script>
+</body>
+</html>

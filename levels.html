@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختر المستوى | المدن الحية</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #ff1493;
+            --secondary: #00bfff;
+            --accent: #ff69b4;
+            --dark: #f5f5f5;
+            --darker: #ffffff;
+            --light: #1a1a1a;
+        }
+
+        body {
+            background-color: var(--darker);
+            color: var(--light);
+            direction: rtl;
+            overflow-x: hidden;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* خلفية النجوم المتحركة */
+        .stars-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -3;
+            background: radial-gradient(ellipse at center, #ffffff 0%, #f0f8ff 70%);
+        }
+
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            opacity: 0;
+            animation: twinkle linear infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+
+        /* تأثيرات الجسيمات */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--secondary), transparent);
+            opacity: 0.3;
+        }
+
+        /* صفحة المستويات */
+        .levels-section {
+            min-height: 100vh;
+            padding: 60px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            direction: rtl;
+        }
+
+        .levels-container {
+            max-width: 1200px;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+        }
+
+        .levels-header {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: slideDown 0.8s ease;
+        }
+
+        .character-display {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            animation: bounce 2s infinite;
+        }
+
+        .levels-title {
+            font-size: 3.5rem;
+            text-align: center;
+            margin-bottom: 15px;
+            color: var(--light);
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        .levels-title span {
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .levels-subtitle {
+            text-align: center;
+            font-size: 1.3rem;
+            color: #666;
+            margin-bottom: 60px;
+            animation: fadeIn 1s ease 0.3s both;
+        }
+
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 35px;
+            margin-bottom: 40px;
+        }
+
+        .level-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            border: 2px solid transparent;
+            animation: slideUp 0.6s ease 0.4s both;
+            position: relative;
+        }
+
+        .level-card:hover {
+            transform: translateY(-20px) scale(1.05);
+            box-shadow: 0 30px 70px rgba(255, 20, 147, 0.35);
+            border-color: var(--primary);
+        }
+
+        .level-image {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, var(--secondary), var(--accent));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .level-image::before {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.1), transparent 70%);
+            animation: shine 3s infinite;
+        }
+
+        .level-number {
+            font-size: 5rem;
+            font-weight: 900;
+            color: white;
+            z-index: 2;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .level-info {
+            padding: 30px;
+            text-align: center;
+        }
+
+        .level-name {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--light);
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .level-difficulty {
+            display: inline-block;
+            padding: 8px 20px;
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            color: white;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(255, 20, 147, 0.3);
+        }
+
+        .level-description {
+            color: #666;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+        }
+
+        .level-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            background: rgba(255, 20, 147, 0.05);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-top: 3px;
+        }
+
+        .play-button {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .play-button::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .play-button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 10px 25px rgba(255, 20, 147, 0.4);
+        }
+
+        .play-button:hover::before {
+            left: 100%;
+        }
+
+        .play-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 6px 20px rgba(255, 20, 147, 0.3);
+            margin-top: 15px;
+        }
+
+        .play-btn::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .play-btn:hover {
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255, 20, 147, 0.5);
+        }
+
+        .play-btn:hover::before {
+            left: 100%;
+        }
+
+        .play-btn:active {
+            transform: scale(0.98);
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-bottom: 30px;
+            padding: 10px 25px;
+            background: rgba(255, 20, 147, 0.1);
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .back-button:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-3px);
+        }
+
+        @keyframes slideDown {
+            0% {
+                opacity: 0;
+                transform: translateY(-40px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            0% {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes shine {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes slideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* تصميم متجاوب */
+        @media (max-width: 768px) {
+            .levels-title {
+                font-size: 2.5rem;
+            }
+
+            .levels-grid {
+                grid-template-columns: 1fr;
+                gap: 25px;
+            }
+
+            .level-image {
+                height: 180px;
+            }
+
+            .level-number {
+                font-size: 4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stars-container" id="stars"></div>
+    <div class="particles" id="particles"></div>
+
+    <!-- صفحة المستويات -->
+    <div class="levels-section" id="levelsSection">
+        <div class="levels-container">
+            <div style="display: flex; gap: 15px; justify-content: space-between; margin-bottom: 20px;">
+                <a href="characters.html" class="back-button">
+                    <i class="fas fa-arrow-right"></i> العودة للشخصيات
+                </a>
+                <a href="guide.html" class="back-button" style="background: linear-gradient(135deg, #00bfff, #1e90ff);">
+                    <i class="fas fa-book"></i> الدليل
+                </a>
+            </div>
+
+            <div class="levels-header">
+                <div class="character-display" id="characterEmoji">⚡</div>
+                <h1 class="levels-title">
+                    اختر <span>المستوى</span>
+                </h1>
+                <p class="levels-subtitle">
+                    مستويين مثيرة بانتظارك، اختر المستوى المناسب
+                </p>
+            </div>
+
+            <div class="levels-grid">
+                <!-- المستوى الأول: إدارة المرور -->
+                <div class="level-card">
+                    <div class="level-image">
+                        <div class="level-number">1</div>
+                    </div>
+                    <div class="level-info">
+                        <h3 class="level-name">إدارة المرور الذكية</h3>
+                        <div class="level-difficulty">سهل جداً</div>
+                        <p class="level-description">تحكم بنظام إشارات المرور الذكي لتقليل الازدحام وتحسين تدفق المركبات في المدينة</p>
+                        <div class="level-stats">
+                            <div class="stat-item">
+                                <div class="stat-label">الهدف</div>
+                                <div class="stat-value">80%</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">الوقت</div>
+                                <div class="stat-value">10م</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">النقاط</div>
+                                <div class="stat-value">100</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 12px; padding: 20px 30px;">
+                        <button onclick="playLevel(1)" style="flex: 1; padding: 12px 20px; background: linear-gradient(135deg, #2196F3, #1976D2); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.95rem; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            📖 شرح
+                        </button>
+                        <button onclick="startGame(1)" style="flex: 1.2; padding: 12px 20px; background: linear-gradient(45deg, #FF1493, #FF69B4); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.95rem; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(255, 20, 147, 0.3); display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            🚀 لعب
+                        </button>
+                    </div>
+                </div>
+
+                <!-- المستوى الثاني: توفير الطاقة -->
+                <div class="level-card">
+                    <div class="level-image" style="background: linear-gradient(135deg, #ff1493, #ff69b4);">
+                        <div class="level-number">2</div>
+                    </div>
+                    <div class="level-info">
+                        <h3 class="level-name">اكتشاف المدينة وركوب القطار</h3>
+                        <div class="level-difficulty">سهل</div>
+                        <p class="level-description">اكتشف المدينة</p>
+                        <div class="level-stats">
+                            <div class="stat-item">
+                                <div class="stat-label">الهدف</div>
+                                <div class="stat-value">85%</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">الوقت</div>
+                                <div class="stat-value">12م</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">النقاط</div>
+                                <div class="stat-value">150</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 12px; padding: 20px 30px;">
+                        <button onclick="playLevel(2)" style="flex: 1; padding: 12px 20px; background: linear-gradient(135deg, #2196F3, #1976D2); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.95rem; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            📖 شرح
+                        </button>
+                        <button onclick="startGame(2)" style="flex: 1.2; padding: 12px 20px; background: linear-gradient(45deg, #FF1493, #FF69B4); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.95rem; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(255, 20, 147, 0.3); display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            🚀 لعب
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // الشخصيات والرموز
+        const characters = {
+            'لين': '⚡',
+            'ملوك': '👑',
+            'بلقيس': '✨'
+        };
+
+        // عرض الشخصية المختارة
+        function displayCharacter() {
+            const character = sessionStorage.getItem('selectedCharacter') || 'لين';
+            document.getElementById('characterEmoji').textContent = characters[character];
+            document.querySelector('.levels-title').innerHTML = 
+                `اختر <span>المستوى</span> (${character})`;
+        }
+
+        // السيناريوهات الخمسة للمدن الذكية - مع تحديات إبداعية
+        const scenarios = {
+            1: {
+                title: 'أزمة المرور الساعة الذروة 🚦',
+                description: 'المدينة تشهد أسوأ اختناق مروري! ملايين السيارات تنتظر، والملايين غاضبة. يجب عليك إعادة تشغيل نظام الإشارات الذكي في 10 دقائق فقط!',
+                challenge: 'تحدي: قلل الازدحام من 95% إلى 20% قبل انتهاء الوقت',
+                objectives: [
+                    '✓ تحليل تدفق المرور الحالي',
+                    '✓ تعديل أولويات الإشارات الذكية',
+                    '✓ تفعيل طرق بديلة للتحايل',
+                    '✓ تقليل وقت الانتظار من 45 دقيقة إلى 5 دقائق',
+                    '✓ تحسين رضا المواطنين بنسبة 80%'
+                ],
+                features: [
+                    '🚦 إشارات ضوئية بذكاء اصطناعي',
+                    '📱 تطبيق ملاحة ذكية فورية',
+                    '🛣️ نظام توزيع السيارات التلقائي',
+                    '📊 مراقبة فورية للازدحام'
+                ],
+                reward: '⭐⭐⭐'
+            },
+            2: {
+                title: 'اكتشاف المدينة وركوب القطار 🚂🏙️',
+                description: 'انطلق في رحلة استكشافية عبر شوارع المدينة الذكية واركب القطار السريع الحديث! اكتشف المعالم الهامة والمشاريع الحضرية المتقدمة في رحلة تفاعلية مشوقة.',
+                challenge: 'تحدي: اكتشف 10 معالم مهمة في المدينة واركب القطار السريع في 15 دقيقة',
+                objectives: [
+                    '✓ استكشاف المناطق السكنية الحديثة',
+                    '✓ زيارة مراكز الخدمات الذكية',
+                    '✓ اكتشاف المتنزهات والمساحات الخضراء',
+                    '✓ الصعود على محطة القطار السريع',
+                    '✓ ركوب القطار والاستمتاع برحلة آمنة'
+                ],
+                features: [
+                    '🏙️ استكشاف المدينة الذكية',
+                    '🚂 القطار السريع الحديث',
+                    '📍 نقاط معلومات تفاعلية',
+                    '🎫 نظام الحجوزات الذكي'
+                ],
+                reward: '⭐⭐⭐⭐'
+            },
+            3: {
+                title: 'جفاف وأزمة مياه قاسية 💧🏜️',
+                description: 'الجفاف ضرب المدينة بقسوة! مستويات المياه انخفضت 70% والمواطنون يعانون من نقص حاد. يجب عليك تفعيل كل استراتيجيات إعادة التدوير وتحلية المياه للبقاء',
+                challenge: 'تحدي: وفر كمية مياه كافية لـ 5 ملايين نسمة بإعادة تدوير وتحلية ذكية',
+                objectives: [
+                    '✓ تفعيل محطات تحلية المياه',
+                    '✓ إعادة تدوير 75% من مياه الصرف',
+                    '✓ تقليل الهدر من 40% إلى 5%',
+                    '✓ توزيع عادل للمياه النظيفة',
+                    '✓ الحفاظ على الحدائق والبيئة'
+                ],
+                features: [
+                    '💧 محطات تحلية حديثة',
+                    '♻️ نظام إعادة تدوير متقدم',
+                    '🌊 تجميع مياه الأمطار',
+                    '🔍 كواشف تسريب ذكية'
+                ],
+                reward: '⭐⭐⭐⭐⭐'
+            },
+            4: {
+                title: 'إرهاب سيبراني ومحاولة اختراق 🚨🛡️',
+                description: 'قراصنة سيبرانيون يحاولون السيطرة على البنية التحتية للمدينة! البنوك، المستشفيات، محطات القطار - الكل تحت التهديد. عليك كشف التهديدات ومنع الهجوم في الوقت الحي!',
+                challenge: 'تحدي: اكشف 15 محاولة اختراق وأوقفها قبل الوصول لنقاط حرجة',
+                objectives: [
+                    '✓ تفعيل نظام الكشف المتقدم',
+                    '✓ عزل الأنظمة المخترقة فوراً',
+                    '✓ إعادة توجيه حركة البيانات',
+                    '✓ تأمين المنشآت الحيوية',
+                    '✓ التعافي من الأضرار في دقائق'
+                ],
+                features: [
+                    '📹 كاميرات AI للكشف',
+                    '🔐 تشفير عسكري متقدم',
+                    '🚨 نظام إنذار فوري',
+                    '🛡️ جدران حماية ذكية'
+                ],
+                reward: '⭐⭐⭐⭐⭐'
+            },
+            5: {
+                title: 'كارثة طبيعية مرعبة وأزمة إنسانية 🌍⛈️',
+                description: 'زلزال قوي ضرب المدينة! الجسور انهارت، المستشفيات ممتلئة، الآلاف عالقون! عليك تنسيق جميع أنظمة المدينة الذكية لإنقاذ الحد الأقصى من الأرواح والقيام بإعادة البناء سريعة',
+                challenge: 'تحدي أسطوري: أنقذ 95% من السكان وأعد بناء البنية التحتية في 30 دقيقة',
+                objectives: [
+                    '✓ تفعيل نظام الإنذار الزلزالي الفوري',
+                    '✓ توجيه المسعفين والإنقاذ الأولي',
+                    '✓ توفير الطاقة والمياه الطارئة',
+                    '✓ فتح الممرات الآمنة والملاجئ',
+                    '✓ تنسيق الإمدادات والغذاء والأدوية',
+                    '✓ إعادة تأهيل البنية التحتية',
+                    '✓ إعادة الخدمات تدريجياً'
+                ],
+                features: [
+                    '🌍 نظام رصد الزلازل',
+                    '🚨 تنبيهات فورية للسكان',
+                    '🚑 توجيه فرق الإنقاذ الذكي',
+                    '⚡ نظام الطاقة الطارئة',
+                    '💧 توزيع المياه الآمنة',
+                    '📡 اتصالات 5G الطارئة'
+                ],
+                reward: '⭐⭐⭐⭐⭐ + شهادة بطل المدينة الذكية 🏆'
+            }
+        };
+
+        // تشغيل المستوى
+        function playLevel(level) {
+            const character = sessionStorage.getItem('selectedCharacter') || 'لين';
+            const scenario = scenarios[level];
+            
+            // إنشاء نافذة السيناريو
+            let modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.8);
+                z-index: 9998;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                direction: rtl;
+            `;
+            
+            modal.innerHTML = `
+                <div style="background: white; border-radius: 20px; padding: 40px; max-width: 600px; width: 90%; color: #1a1a1a; animation: slideUp 0.5s ease; position: relative;">
+                    <div style="display: flex; justify-content: flex-start; margin-bottom: 20px;">
+                        <button onclick="this.closest('div').closest('div').parentElement.remove()" style="width: 50px; height: 50px; border: none; background: linear-gradient(135deg, #FF1493, #FF69B4); color: white; border-radius: 50%; font-size: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; font-weight: bold; box-shadow: 0 6px 15px rgba(255, 20, 147, 0.4);">
+                            ✕
+                        </button>
+                    </div>
+                    
+                    <h2 style="font-size: 2.2rem; color: var(--primary); margin-bottom: 20px; font-weight: 900; margin-top: -10px;">
+                        ${scenario.title}
+                    </h2>
+                    
+                    <p style="font-size: 1.1rem; color: #666; margin-bottom: 25px; line-height: 1.8;">
+                        ${scenario.description}
+                    </p>
+                    
+                    <div style="background: linear-gradient(135deg, rgba(255, 20, 147, 0.1), rgba(255, 105, 180, 0.1)); padding: 15px; border-radius: 10px; border-right: 4px solid var(--primary); margin-bottom: 20px;">
+                        <h4 style="color: var(--primary); font-weight: bold; margin-bottom: 10px; font-size: 1.1rem;">
+                            🎯 ${scenario.challenge}
+                        </h4>
+                    </div>
+                    
+                    <div style="margin-bottom: 30px;">
+                        <h3 style="font-size: 1.3rem; color: var(--light); margin-bottom: 15px; font-weight: bold;">
+                            📋 الأهداف:
+                        </h3>
+                        <div style="background: rgba(255, 20, 147, 0.05); padding: 15px; border-radius: 10px; border-right: 4px solid var(--primary);">
+                            ${scenario.objectives.map(obj => `<p style="margin: 8px 0; color: #555; line-height: 1.6;">${obj}</p>`).join('')}
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 30px;">
+                        <h3 style="font-size: 1.3rem; color: var(--light); margin-bottom: 15px; font-weight: bold;">
+                            ⚙️ الميزات المتاحة:
+                        </h3>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                            ${scenario.features.map(feat => `
+                                <div style="background: linear-gradient(135deg, rgba(255, 20, 147, 0.1), rgba(0, 191, 255, 0.1)); padding: 12px; border-radius: 8px; text-align: center; color: #666; border: 1px solid rgba(255, 20, 147, 0.2);">
+                                    ${feat}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; padding: 15px; background: rgba(255, 20, 147, 0.1); border-radius: 10px; margin-bottom: 25px; border: 2px solid rgba(0, 191, 255, 0.3);">
+                        <p style="font-size: 0.85rem; color: #666; margin-bottom: 8px;">👤 الشخصية المختارة:</p>
+                        <p style="font-size: 1.6rem; font-weight: bold; color: var(--primary);">${character}</p>
+                    </div>
+                    
+                    <div style="display: flex; gap: 15px; margin-top: 30px;">
+                        <button onclick="this.closest('div').parentElement.remove()" style="flex: 1; padding: 15px; background: #ddd; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: #666; font-size: 1rem; transition: all 0.3s;">
+                            ❌ إلغاء
+                        </button>
+                        <button onclick="startGame(${level}); this.closest('div').parentElement.remove()" style="flex: 1.2; padding: 15px; background: linear-gradient(45deg, #FF1493, #FF69B4); border: none; border-radius: 8px; cursor: pointer; color: white; font-weight: bold; font-size: 1.1rem; box-shadow: 0 4px 15px rgba(255, 20, 147, 0.4); transition: all 0.3s;">
+                            🚀 ابدأ اللعبة الآن
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+        }
+
+        // بدء اللعبة
+        function startGame(level) {
+            const character = sessionStorage.getItem('selectedCharacter') || 'لين';
+            const scenario = scenarios[level];
+            
+            // حفظ معلومات المستوى في sessionStorage
+            sessionStorage.setItem('selectedLevel', level);
+            sessionStorage.setItem('selectedScenario', scenario.title);
+            
+            // توجيه اللاعب إلى لعبة 3D المناسبة لكل مستوى
+            const gameFiles = {
+                1: 'game3d_level1.html',
+                2: 'game3d_level2.html',
+                3: 'game3d_level2.html',
+                4: 'game3d_level2.html',
+                5: 'game3d_level2.html'
+            };
+            
+            window.location.href = gameFiles[level] || 'game3d.html';
+        }
+
+        // تهيئة النجوم
+        function createStars() {
+            const container = document.getElementById('stars');
+            for (let i = 0; i < 200; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 3 + 1;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDuration = (Math.random() * 5 + 3) + 's';
+                star.style.animationDelay = Math.random() * 10 + 's';
+                container.appendChild(star);
+            }
+        }
+
+        // تهيئة الجسيمات
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                const size = Math.random() * 100 + 50;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animation = `float ${Math.random() * 10 + 10}s infinite ease-in-out`;
+                particle.style.animationDelay = Math.random() * 5 + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        // تهيئة الصفحة
+        window.onload = function() {
+            createStars();
+            createParticles();
+            displayCharacter();
+        };
+
+        // تأثير عند التمرير
+        window.addEventListener('scroll', function() {
+            const scrolled = window.pageYOffset;
+            const stars = document.getElementById('stars');
+            stars.style.transform = `translateY(${scrolled * 0.5}px)`;
+        });
+    </script>
+</body>
+</html>

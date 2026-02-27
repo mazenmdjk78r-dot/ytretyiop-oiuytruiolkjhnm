@@ -1,0 +1,35 @@
+[build]
+  command = "echo 'Static site - no build needed'"
+  publish = "."
+
+[context.production]
+  environment = { NODE_ENV = "production" }
+
+# إعادة توجيه جميع الطلبات للملفات غير الموجودة إلى index.html (إذا لزم الأمر)
+[[redirects]]
+  from = "/*"
+  to = "/game3d_level2.html"
+  status = 200
+  force = false
+
+# رؤوس الأمان
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    X-XSS-Protection = "1; mode=block"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+
+# تخزين مؤقت للموارد الثابتة
+[[headers]]
+  for = "/*.{js,css,woff,woff2,ttf,otf,eot,svg,png,jpg,jpeg,gif,webp,mp4,webm,ogg}"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# لا تخزن مؤقت للملفات الرئيسية
+[[headers]]
+  for = "*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

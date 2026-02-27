@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختر شخصيتك | المدن الحية</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #ff1493;
+            --secondary: #00bfff;
+            --accent: #ff69b4;
+            --dark: #f5f5f5;
+            --darker: #ffffff;
+            --light: #1a1a1a;
+        }
+
+        body {
+            background-color: var(--darker);
+            color: var(--light);
+            direction: rtl;
+            overflow-x: hidden;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* خلفية النجوم المتحركة */
+        .stars-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -3;
+            background: radial-gradient(ellipse at center, #ffffff 0%, #f0f8ff 70%);
+        }
+
+        .star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            opacity: 0;
+            animation: twinkle linear infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+
+        /* تأثيرات الجسيمات */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--secondary), transparent);
+            opacity: 0.3;
+        }
+
+        /* صفحة اختيار الشخصيات */
+        .characters-section {
+            min-height: 100vh;
+            padding: 60px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            direction: rtl;
+        }
+
+        .characters-container {
+            max-width: 1200px;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+        }
+
+        .characters-title {
+            font-size: 3.5rem;
+            text-align: center;
+            margin-bottom: 20px;
+            color: var(--light);
+            font-weight: 900;
+            letter-spacing: 2px;
+            animation: slideDown 0.8s ease;
+        }
+
+        .characters-title span {
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .characters-subtitle {
+            text-align: center;
+            font-size: 1.3rem;
+            color: #666;
+            margin-bottom: 60px;
+            animation: fadeIn 1s ease 0.3s both;
+        }
+
+        .characters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .character-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            transition: all 0.4s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+            animation: slideUp 0.6s ease 0.4s both;
+            position: relative;
+        }
+
+        .character-card:hover {
+            transform: translateY(-15px) scale(1.05);
+            box-shadow: 0 25px 60px rgba(255, 20, 147, 0.3);
+            border-color: var(--primary);
+        }
+
+        .character-image {
+            width: 100%;
+            height: 300px;
+            background: linear-gradient(135deg, var(--secondary), var(--accent));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .character-image::before {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent 30%, rgba(255, 255, 255, 0.1), transparent 70%);
+            animation: shine 3s infinite;
+        }
+
+        .character-icon {
+            font-size: 6rem;
+            color: white;
+            z-index: 2;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            animation: bounce 2s infinite;
+        }
+
+        .character-info {
+            padding: 30px;
+            text-align: center;
+        }
+
+        .character-name {
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--light);
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .character-class {
+            font-size: 1.1rem;
+            color: var(--primary);
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .character-description {
+            color: #666;
+            line-height: 1.8;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+        }
+
+        .character-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-item {
+            background: rgba(255, 20, 147, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-top: 5px;
+        }
+
+        .select-button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .select-button::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .select-button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 10px 25px rgba(255, 20, 147, 0.4);
+        }
+
+        .select-button:hover::before {
+            left: 100%;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-bottom: 30px;
+            padding: 10px 25px;
+            background: rgba(255, 20, 147, 0.1);
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .back-button:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-3px);
+        }
+
+        @keyframes slideDown {
+            0% {
+                opacity: 0;
+                transform: translateY(-40px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            0% {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes shine {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* تصميم متجاوب */
+        @media (max-width: 768px) {
+            .characters-title {
+                font-size: 2.5rem;
+            }
+
+            .characters-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .character-image {
+                height: 250px;
+            }
+
+            .character-icon {
+                font-size: 5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stars-container" id="stars"></div>
+    <div class="particles" id="particles"></div>
+
+    <!-- صفحة اختيار الشخصيات -->
+    <div class="characters-section" id="charactersSection">
+        <div class="characters-container">
+            <div style="display: flex; gap: 15px; justify-content: space-between; margin-bottom: 20px;">
+                <a href="index.html" class="back-button">
+                    <i class="fas fa-arrow-right"></i> العودة للرئيسية
+                </a>
+                <a href="guide.html" class="back-button" style="background: linear-gradient(135deg, #00bfff, #1e90ff);">
+                    <i class="fas fa-book"></i> الدليل
+                </a>
+            </div>
+
+            <h1 class="characters-title">
+                اختر شخصيتك <span>المفضلة</span>
+            </h1>
+            
+            <p class="characters-subtitle">
+                اختر من بين ثلاث شخصيات قوية، لكل واحدة قوتها الخاصة بها
+            </p>
+            
+            <div class="characters-grid">
+                <!-- الشخصية الأولى: لين -->
+                <div class="character-card" onclick="selectCharacter('لين')">
+                    <div class="character-image">
+                        <i class="fas fa-user-astronaut character-icon"></i>
+                    </div>
+                    <div class="character-info">
+                        <h3 class="character-name">لين</h3>
+                        <p class="character-class">⚡ المحاربة الكهربائية</p>
+                        <p class="character-description">
+                            فتاة سريعة وذكية، تمتلك قوة الكهرباء والسرعة الخارقة. تستخدم تقنيات قتالية حديثة.
+                        </p>
+                        <div class="character-stats">
+                            <div class="stat-item">
+                                <div class="stat-label">السرعة</div>
+                                <div class="stat-value">9.5</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">القوة</div>
+                                <div class="stat-value">8.0</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">الدفاع</div>
+                                <div class="stat-value">7.5</div>
+                            </div>
+                        </div>
+                        <button class="select-button">
+                            <i class="fas fa-play"></i> اختر لين
+                        </button>
+                    </div>
+                </div>
+
+                <!-- الشخصية الثانية: ملوك -->
+                <div class="character-card" onclick="selectCharacter('ملوك')">
+                    <div class="character-image" style="background: linear-gradient(135deg, #ff1493, #ff69b4);">
+                        <i class="fas fa-crown character-icon"></i>
+                    </div>
+                    <div class="character-info">
+                        <h3 class="character-name">ملوك</h3>
+                        <p class="character-class">👑 الملكه المحاربه</p>
+                        <p class="character-description">
+                            قائده قويه وشجاعه تمتلك قوة ملكية خاصة وقدرة على القيادة والدفاع عن حلفائه.
+                        </p>
+                        <div class="character-stats">
+                            <div class="stat-item">
+                                <div class="stat-label">السرعة</div>
+                                <div class="stat-value">7.0</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">القوة</div>
+                                <div class="stat-value">9.5</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">الدفاع</div>
+                                <div class="stat-value">9.0</div>
+                            </div>
+                        </div>
+                        <button class="select-button">
+                            <i class="fas fa-play"></i> اختر ملوك
+                        </button>
+                    </div>
+                </div>
+
+                <!-- الشخصية الثالثة: بلقيس -->
+                <div class="character-card" onclick="selectCharacter('بلقيس')">
+                    <div class="character-image" style="background: linear-gradient(135deg, #00bfff, #ff69b4);">
+                        <i class="fas fa-wand-magic-sparkles character-icon"></i>
+                    </div>
+                    <div class="character-info">
+                        <h3 class="character-name">بلقيس</h3>
+                        <p class="character-class">✨ الساحرة المشعة</p>
+                        <p class="character-description">
+                            ساحرة غامضة وقوية، تتحكم بالسحر والطاقة الكونية. تمتلك قدرات شفاء وهجوم نطاقي.
+                        </p>
+                        <div class="character-stats">
+                            <div class="stat-item">
+                                <div class="stat-label">السرعة</div>
+                                <div class="stat-value">8.0</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">القوة</div>
+                                <div class="stat-value">8.5</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">الدفاع</div>
+                                <div class="stat-value">8.5</div>
+                            </div>
+                        </div>
+                        <button class="select-button">
+                            <i class="fas fa-play"></i> اختر بلقيس
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // تهيئة النجوم
+        function createStars() {
+            const container = document.getElementById('stars');
+            for (let i = 0; i < 200; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 3 + 1;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDuration = (Math.random() * 5 + 3) + 's';
+                star.style.animationDelay = Math.random() * 10 + 's';
+                container.appendChild(star);
+            }
+        }
+
+        // تهيئة الجسيمات
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                const size = Math.random() * 100 + 50;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animation = `float ${Math.random() * 10 + 10}s infinite ease-in-out`;
+                particle.style.animationDelay = Math.random() * 5 + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        // وظيفة اختيار الشخصية
+        function selectCharacter(characterName) {
+            // حفظ الشخصية المختارة
+            sessionStorage.setItem('selectedCharacter', characterName);
+            
+            // إضافة تأثير burst من الزر
+            let burst = document.createElement('div');
+            burst.style.cssText = `
+                position: fixed;
+                top: ${event.clientY}px;
+                left: ${event.clientX}px;
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                background: radial-gradient(circle, var(--primary), var(--secondary));
+                pointer-events: none;
+                z-index: 10000;
+                animation: burstExpand 1.2s ease-out forwards;
+            `;
+            document.body.appendChild(burst);
+            
+            // إضافة overlay انتقالي
+            let overlay = document.createElement('div');
+            overlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(135deg, var(--primary), var(--secondary));
+                z-index: 9999;
+                opacity: 0;
+                animation: fadeInOverlay 0.8s ease forwards;
+                animation-delay: 0.4s;
+            `;
+            document.body.appendChild(overlay);
+            
+            // إضافة نصوص تحفيزية
+            let text = document.createElement('div');
+            text.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                font-size: 2.5rem;
+                font-weight: bold;
+                color: white;
+                z-index: 10001;
+                opacity: 0;
+                text-align: center;
+                animation: scaleInText 0.8s ease 0.6s forwards;
+                text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+                letter-spacing: 2px;
+            `;
+            text.innerHTML = `🎮 اختيار ممتاز!`;
+            document.body.appendChild(text);
+            
+            // توجيه المستخدم لصفحة المستويات
+            setTimeout(() => {
+                window.location.href = 'levels.html';
+            }, 1200);
+        }
+
+        // تهيئة الصفحة
+        window.onload = function() {
+            createStars();
+            createParticles();
+        };
+
+        // إضافة animations للـ burst والـ overlay
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes burstExpand {
+                0% {
+                    width: 20px;
+                    height: 20px;
+                    opacity: 1;
+                    box-shadow: 0 0 0 0 rgba(255, 20, 147, 0.8),
+                                0 0 0 0 rgba(0, 191, 255, 0.6);
+                }
+                30% {
+                    width: 50px;
+                    height: 50px;
+                    box-shadow: 0 0 0 15px rgba(255, 20, 147, 0.6),
+                                0 0 0 30px rgba(0, 191, 255, 0.4);
+                }
+                60% {
+                    width: 120px;
+                    height: 120px;
+                    box-shadow: 0 0 0 40px rgba(255, 20, 147, 0.3),
+                                0 0 0 80px rgba(0, 191, 255, 0.15);
+                }
+                100% {
+                    width: 300px;
+                    height: 300px;
+                    opacity: 0;
+                    box-shadow: 0 0 0 80px rgba(255, 20, 147, 0),
+                                0 0 0 160px rgba(0, 191, 255, 0);
+                }
+            }
+
+            @keyframes fadeInOverlay {
+                0% {
+                    opacity: 0;
+                }
+                100% {
+                    opacity: 0.95;
+                }
+            }
+
+            @keyframes scaleInText {
+                0% {
+                    opacity: 0;
+                    transform: translate(-50%, -50%) scale(0.3);
+                }
+                50% {
+                    opacity: 1;
+                }
+                100% {
+                    opacity: 1;
+                    transform: translate(-50%, -50%) scale(1);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
